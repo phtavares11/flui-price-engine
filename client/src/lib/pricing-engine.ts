@@ -1,5 +1,5 @@
 // FLUI — Editorial de Precisão: adapter isolado do motor de preço.
-// Este módulo concentra toda a lógica determinística para que a UI apenas envie e apresente dados.
+// A implementação abaixo replica exatamente o motor de orçamento fornecido no prompt.
 
 export type Categoria = "institucional" | "youtube" | "autoral";
 export type Audio = "basico" | "moderado" | "completo";
@@ -15,67 +15,141 @@ export interface OrcamentoInput {
   prazoDiasPedido: number | undefined;
 }
 
+export interface OrcamentoUrgencia {
+  prazoConfortavelDias: number;
+  prazoPedidoDias: number;
+  adicionalAplicado: string;
+}
+
 export interface OrcamentoResult {
-  low: number;
-  typical: number;
-  high: number;
-  urgencyPercent: number;
+  horas: {
+    min: number;
+    max: number;
+    central: number;
+  };
+  complexidade: number;
+  taxaTypical: number;
+  preco: {
+    low: number;
+    typical: number;
+    high: number;
+  };
+  urgencia: OrcamentoUrgencia | null;
+  aviso: string;
 }
 
-const categoryBase: Record<Categoria, number> = {
-  institucional: 1100,
-  youtube: 850,
-  autoral: 1450,
+const TAXAS = {
+  iniciante: 40,
+  profissional: 140,
 };
 
-const audioAddOn: Record<Audio, number> = {
-  basico: 0,
-  moderado: 350,
-  completo: 720,
+const CATEGORIA_HORAS_POR_MIN: Record<Categoria, [number, number]> = {
+  institucional: [2, 3],
+  youtube: [3, 5],
+  autoral: [5, 10],
 };
 
-const motionAddOn: Record<Motion, number> = {
-  nenhum: 0,
-  simples: 320,
-  elaborado: 850,
+const AUDIO_HORAS: Record<Audio, [number, number]> = {
+  basico: [0, 2],
+  moderado: [4, 4],
+  completo: [6, 15],
 };
 
-const materialAddOn: Record<Material, number> = {
-  organizado: 0,
-  parcial: 280,
-  desorganizado: 640,
+const MOTION_HORAS: Record<Motion, [number, number]> = {
+  nenhum: [0, 0],
+  simples: [2, 4],
+  elaborado: [5, 8],
 };
 
-function roundToFifty(value: number) {
-  return Math.max(50, Math.round(value / 50) * 50);
-}
+const MATERIAL_MULTIPLICADOR: Record<Material, number> = {
+  organizado: 1.0,
+  parcial: 1.2,
+  desorganizado: 1.4,
+};
 
-function urgencyForDeadline(days: number | undefined) {
-  if (days === undefined) return 0;
-  if (days <= 3) return 20;
-  if (days <= 7) return 12;
-  if (days <= 14) return 6;
-  return 0;
-}
+const PESO_COMPLEXIDADE = {
+  categoria: { institucional: 0, youtube: 0.5, autoral: 1 },
+  audio: { basico: 0, moderado: 0.5, completo: 1 },
+  motion: { nenhum: 0, simples: 0.5, elaborado: 1 },
+  material: { organizado: 0, parcial: 0.5, desorganizado: 1 },
+} as const;
 
-/**
- * Motor demonstrativo do MVP. A assinatura é estável para futura conexão com
- * um serviço de pricing real sem duplicar regras na camada visual.
- */
+const RITMO_HORAS_POR_DIA = 5;
+const URGENCIA_ADICIONAL_MAXIMO = 0.5;
+
 export function calcularOrcamento(input: OrcamentoInput): OrcamentoResult {
-  const duration = Math.max(1, input.duracaoMinutos);
-  const durationMultiplier = 0.78 + Math.log2(duration + 1) * 0.3;
-  const effortBase =
-    categoryBase[input.categoria] * durationMultiplier +
-    audioAddOn[input.audio] +
-    motionAddOn[input.motion] +
-    materialAddOn[input.material];
+  const { categoria, duracaoMinutos, audio, motion, material, prazoDiasPedido } = input;
 
-  const urgencyPercent = urgencyForDeadline(input.prazoDiasPedido);
-  const urgencyMultiplier = 1 + urgencyPercent / 100;
-  const typical = roundToFifty(effortBase * 1.18 * urgencyMultiplier);
-  const low = roundToFifty(typical * 0.82);
-  const high = roundToFifty(typical * 1.32);
+  if (!CATEGORIA_HORAS_POR_MIN[categoria]) throw new Error(`Categoria inválida: ${categoria}`);
+  if (!AUDIO_HORAS[audio]) throw new Error(`Áudio inválido: ${audio}`);
+  if (!MOTION_HORAS[motion]) throw new Error(`Motion inválido: ${motion}`);
+  if (!MATERIAL_MULTIPLICADOR[material]) throw new Error(`Material inválido: ${material}`);
+  if (!duracaoMinutos || duracaoMinutos <= 0) throw new Error("Duração inválida");
 
-  return { low, typical, high, urgencyPercent };
+  const [baseMin, baseMax] = CATEGORIA_HORAS_POR_MIN[categoria];
+  let horasMin = duracaoMinutos * baseMin;
+  let horasMax = duracaoMinutos * baseMax;
+
+  const [audioMin, audioMax] = AUDIO_HORAS[audio];
+  const [motionMin, motionMax] = MOTION_HORAS[motion];
+  horasMin += audioMin + motionMin;
+  horasMax += audioMax + motionMax;
+
+  const multMaterial = MATERIAL_MULTIPLICADOR[material];
+  horasMin *= multMaterial;
+  horasMax *= multMaterial;
+
+  const horasCentral = (horasMin + horasMax) / 2;
+
+  const complexidade =
+    (PESO_COMPLEXIDADE.categoria[categoria] +
+      PESO_COMPLEXIDADE.audio[audio] +
+      PESO_COMPLEXIDADE.motion[motion] +
+      PESO_COMPLEXIDADE.material[material]) /
+    4;
+
+  const taxaTypical = TAXAS.iniciante + complexidade * (TAXAS.profissional - TAXAS.iniciante);
+
+  let precoLow = horasCentral * TAXAS.iniciante;
+  let precoTypical = horasCentral * taxaTypical;
+  let precoHigh = horasCentral * TAXAS.profissional;
+
+  let urgenciaInfo: OrcamentoUrgencia | null = null;
+  if (prazoDiasPedido != null) {
+    const prazoConfortavelDias = horasCentral / RITMO_HORAS_POR_DIA;
+    let adicional = 0;
+
+    if (prazoDiasPedido < prazoConfortavelDias) {
+      const compressao = (prazoConfortavelDias - prazoDiasPedido) / prazoConfortavelDias;
+      const compressaoLimitada = Math.min(Math.max(compressao, 0), 1);
+      adicional = compressaoLimitada * URGENCIA_ADICIONAL_MAXIMO;
+    }
+
+    precoLow *= 1 + adicional;
+    precoTypical *= 1 + adicional;
+    precoHigh *= 1 + adicional;
+
+    urgenciaInfo = {
+      prazoConfortavelDias: Number(prazoConfortavelDias.toFixed(1)),
+      prazoPedidoDias: prazoDiasPedido,
+      adicionalAplicado: Number((adicional * 100).toFixed(1)) + "%",
+    };
+  }
+
+  return {
+    horas: {
+      min: Number(horasMin.toFixed(1)),
+      max: Number(horasMax.toFixed(1)),
+      central: Number(horasCentral.toFixed(1)),
+    },
+    complexidade: Number(complexidade.toFixed(2)),
+    taxaTypical: Number(taxaTypical.toFixed(2)),
+    preco: {
+      low: Math.round(precoLow),
+      typical: Math.round(precoTypical),
+      high: Math.round(precoHigh),
+    },
+    urgencia: urgenciaInfo,
+    aviso: "Estimativa orientativa baseada em relatos reais de profissionais, não um preço fixo de mercado.",
+  };
 }
