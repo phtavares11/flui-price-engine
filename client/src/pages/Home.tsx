@@ -388,8 +388,7 @@ export default function Home() {
         <div className="wizard-shell">
           <div className="wizard-rail">
             <div className="wizard-rail-top"><span>FLUI / ENGINE</span><span>{step >= 8 ? "RESULTADO" : step === 7 ? "PROCESSANDO" : step === 0 ? "INTRO" : `${step.toString().padStart(2, "0")} / 06`}</span></div>
-            <div className="progress-track"><div className="progress-fill" style={{ transform: `scaleX(${progress / 100})` }} /></div>
-            <div className="progress-steps">{[1, 2, 3, 4, 5, 6].map((item) => <span key={item} className={step >= item ? "active" : ""}>{item.toString().padStart(2, "0")}</span>)}</div>
+            <div className="progress-rail-body"><div className="progress-track"><div className="progress-fill" style={{ transform: `scaleX(${progress / 100})` }} /></div><div className="progress-steps">{[1, 2, 3, 4, 5, 6].map((item) => <span key={item} className={step >= item ? "active" : ""}>{item.toString().padStart(2, "0")}</span>)}</div></div>
             <div className="wizard-rail-bottom"><span>ESTIMATIVA</span><span>01 — 06</span></div>
           </div>
 

@@ -487,3 +487,128 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* FLUI — Correção UI/UX: somente espaçamento, ancoragem e responsividade; tipografia, paleta e conteúdo permanecem intactos. */
+@media (min-width: 761px) {
+  .hero-section {
+    align-items: flex-start;
+    padding-top: clamp(150px, 16vh, 200px);
+  }
+
+  .hero-copy {
+    margin-top: clamp(10px, 2vh, 22px);
+  }
+
+  .progress-rail-body {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 305px;
+    margin: 24px 0;
+  }
+
+  .progress-track {
+    position: absolute;
+    top: 13px;
+    bottom: 13px;
+    left: 50%;
+    width: 1px;
+    height: auto;
+    margin: 0;
+    transform: translateX(-50%);
+  }
+
+  .progress-steps {
+    position: relative;
+    inset: auto;
+    top: auto;
+    left: auto;
+    height: 100%;
+    justify-content: space-between;
+    gap: 0;
+  }
+}
+
+@media (max-width: 760px) {
+  .hero-section {
+    padding-top: 146px;
+  }
+
+  .progress-rail-body {
+    position: relative;
+    height: 22px;
+    min-height: 22px;
+    margin: 26px 22px 11px;
+  }
+
+  .progress-track {
+    position: absolute;
+    top: 10px;
+    right: 11px;
+    bottom: auto;
+    left: 11px;
+    width: auto;
+    height: 2px;
+    margin: 0;
+    transform: none;
+  }
+
+  .progress-steps {
+    position: relative;
+    inset: auto;
+    top: auto;
+    left: auto;
+    height: 22px;
+    justify-content: space-between;
+    gap: 0;
+  }
+
+  .wizard-content {
+    padding-top: 62px;
+    padding-bottom: 70px;
+  }
+
+  .question-top {
+    margin-bottom: 34px;
+  }
+
+  .question-help {
+    margin-top: 24px;
+    margin-bottom: 36px;
+  }
+
+  .choice-stack {
+    gap: 14px;
+  }
+
+  .question-actions {
+    margin-top: 35px;
+  }
+
+  .waitlist-layout {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 88px;
+  }
+
+  .waitlist-copy {
+    min-width: 0;
+    padding-bottom: 10px;
+  }
+
+  .waitlist-card {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 390px) {
+  .waitlist-layout {
+    gap: 96px;
+  }
+
+  .waitlist-card {
+    padding: 24px 22px;
+  }
+}
