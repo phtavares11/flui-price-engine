@@ -1,5 +1,15 @@
 // FLUI — Editorial de Precisão: adapter isolado do motor de preço.
-// A implementação abaixo replica exatamente o motor de orçamento fornecido no prompt.
+// v1.1 — recalibrado com faixas de preço reais fornecidas pelo usuário.
+// Mudanças desta versão (documentadas para rastreabilidade):
+//   1. CATEGORIA_HORAS_POR_MIN de "institucional" e "youtube" foi reduzida
+//      drasticamente — a versão anterior nunca tinha sido validada contra
+//      preço real de mercado, só contra raciocínio interno.
+//   2. "autoral" foi mantida como estava (calibrada com dados reais do
+//      canal pessoal do usuário), mas ainda é a categoria menos validada
+//      de todas — pode precisar de revisão futura (ver nota no final).
+//   3. Adicionado FATOR_INICIANTE: editor iniciante não é só mais barato
+//      por hora, ele também demora mais para o mesmo resultado. Sem esse
+//      fator, o LOW ficava artificialmente baixo demais.
 
 export type Categoria = "institucional" | "youtube" | "autoral";
 export type Audio = "basico" | "moderado" | "completo";
@@ -43,10 +53,12 @@ const TAXAS = {
   profissional: 140,
 };
 
+// RECALIBRADO — institucional e youtube reduzidos ~10-15x em relação à
+// versão anterior. autoral mantida (única com dado real de calibração).
 const CATEGORIA_HORAS_POR_MIN: Record<Categoria, [number, number]> = {
-  institucional: [2, 3],
-  youtube: [3, 5],
-  autoral: [5, 10],
+  institucional: [0.15, 0.25],
+  youtube: [0.2, 0.35],
+  autoral: [5, 10], // ainda a menos validada — ver nota no fim do arquivo
 };
 
 const AUDIO_HORAS: Record<Audio, [number, number]> = {
@@ -76,6 +88,10 @@ const PESO_COMPLEXIDADE = {
 
 const RITMO_HORAS_POR_DIA = 5;
 const URGENCIA_ADICIONAL_MAXIMO = 0.5;
+
+// NOVO — iniciante leva ~30% mais tempo que intermediário/profissional
+// para o mesmo resultado. Só afeta o cálculo do LOW.
+const FATOR_INICIANTE = 1.3;
 
 export function calcularOrcamento(input: OrcamentoInput): OrcamentoResult {
   const { categoria, duracaoMinutos, audio, motion, material, prazoDiasPedido } = input;
@@ -110,7 +126,8 @@ export function calcularOrcamento(input: OrcamentoInput): OrcamentoResult {
 
   const taxaTypical = TAXAS.iniciante + complexidade * (TAXAS.profissional - TAXAS.iniciante);
 
-  let precoLow = horasCentral * TAXAS.iniciante;
+  // LOW agora usa horas × fator de lentidão do iniciante
+  let precoLow = horasCentral * FATOR_INICIANTE * TAXAS.iniciante;
   let precoTypical = horasCentral * taxaTypical;
   let precoHigh = horasCentral * TAXAS.profissional;
 
@@ -153,3 +170,10 @@ export function calcularOrcamento(input: OrcamentoInput): OrcamentoResult {
     aviso: "Estimativa orientativa baseada em relatos reais de profissionais, não um preço fixo de mercado.",
   };
 }
+
+// NOTA — categoria "autoral" ainda não foi validada contra preço real de
+// mercado, só contra a experiência pessoal do usuário com seu próprio
+// canal (que tem características bem específicas: roteiro autoral,
+// geração de conteúdo com IA, motion pesado). Pode estar superestimada
+// pela mesma razão que institucional/youtube estavam — vale revisar
+// quando houver mais dados reais de projetos autorais/documentais.
