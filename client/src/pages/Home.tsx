@@ -50,7 +50,7 @@ type SavedProject = {
 };
 
 const HERO_IMAGE = "/manus-storage/flui-hero-editorial_2aecb8cb.jpg";
-const LOGO_IMAGE = "/manus-storage/flui-logo-user_a1a54445.png";
+const LOGO_IMAGE = "/manus-storage/flui-logo-transparent-final_2f79033a.png";
 const CATEGORY_IMAGES = {
   institucional: "/manus-storage/flui-category-institutional_0ca1ec49.jpg",
   youtube: "/manus-storage/flui-category-youtube_326a7ee2.jpg",

@@ -1,10 +1,10 @@
-# Atualização de logo — FLUI Price Engine
+# Logo transparente e escala visual — FLUI Price Engine
 
-- [x] Copiar a logo enviada para a área de ativos estáticos e obter a URL persistente.
-- [x] Atualizar o favicon para usar a logo enviada.
-- [x] Remover o texto “FLUI” do bloco de marca do header.
-- [x] Remover o texto “FLUI” do bloco de marca do rodapé.
-- [x] Ajustar dimensões, contraste e acessibilidade do símbolo isolado.
-- [x] Validar header, rodapé e favicon em desktop e mobile.
+- [x] Gerar uma versão PNG transparente contendo somente o símbolo da logo enviada.
+- [x] Publicar o novo ativo na área persistente de assets.
+- [x] Aumentar o símbolo no header para uma presença proporcional ao botão de menu.
+- [x] Ajustar a aplicação no rodapé e preservar contraste em fundo azul.
+- [x] Atualizar o favicon para a versão transparente.
+- [x] Validar em desktop e mobile, incluindo alinhamento e proporção.
 - [x] Executar `pnpm check` e `pnpm build`.
 - [ ] Salvar checkpoint e entregar a atualização.
