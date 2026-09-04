@@ -97,7 +97,6 @@
 .brand-lockup, .footer-brand { display: inline-flex; align-items: center; gap: 10px; width: fit-content; background: transparent; color: var(--flui-ink); }
 .brand-symbol { display: grid; place-items: center; width: 42px; height: 42px; overflow: hidden; border-radius: 9px; background: var(--flui-blue); }
 .brand-symbol img { width: 27px; height: 27px; object-fit: contain; }
-.brand-wordmark { font-family: "Space Grotesk", sans-serif; font-size: 18px; font-weight: 700; letter-spacing: -.09em; }
 .header-meta { display: flex; align-items: center; gap: 10px; color: rgba(0,0,0,.62); font-size: 9px; font-weight: 600; }
 .header-rule { display: block; width: 26px; height: 1px; background: currentColor; }
 .menu-trigger { justify-self: end; display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; background: rgba(231,231,229,.88); color: var(--flui-ink); box-shadow: 0 6px 17px rgba(0,0,0,.09); transition: transform .18s var(--ease-out), background .18s var(--ease-out); }

@@ -50,7 +50,7 @@ type SavedProject = {
 };
 
 const HERO_IMAGE = "/manus-storage/flui-hero-editorial_2aecb8cb.jpg";
-const LOGO_IMAGE = "/manus-storage/flui-mark_b7fbcf61.png";
+const LOGO_IMAGE = "/manus-storage/flui-logo-user_a1a54445.png";
 const CATEGORY_IMAGES = {
   institucional: "/manus-storage/flui-category-institutional_0ca1ec49.jpg",
   youtube: "/manus-storage/flui-category-youtube_326a7ee2.jpg",
@@ -324,8 +324,7 @@ export default function Home() {
     <main className="flui-page">
       <header className="site-header">
         <button className="brand-lockup" onClick={() => scrollTo("top")} aria-label="Voltar ao início">
-          <span className="brand-symbol"><img src={LOGO_IMAGE} alt="" /></span>
-          <span className="brand-wordmark">FLUI</span>
+          <span className="brand-symbol"><img src={LOGO_IMAGE} alt="FLUI" /></span>
         </button>
         <div className="header-meta"><span className="header-rule" /><span>PRICE ENGINE · MVP</span></div>
         <button className="menu-trigger" onClick={() => setMenuOpen(true)} aria-label="Abrir menu"><Menu size={21} strokeWidth={1.8} /></button>
@@ -444,7 +443,7 @@ export default function Home() {
         {userEmail && projects.length > 0 ? <div className="projects-grid">{projects.map((project, index) => <article className="project-card" key={project.id}><div className="project-card-top"><span>{(index + 1).toString().padStart(2, "0")}</span><span>{formatDate(project.createdAt)}</span></div><h3>{project.title}</h3><p className="project-duration">{project.answers.duracaoMinutos} MIN · {projectLabels[project.answers.categoria]}</p><dl><div><dt>Áudio</dt><dd>{audioLabels[project.answers.audio]}</dd></div><div><dt>Motion</dt><dd>{motionLabels[project.answers.motion]}</dd></div><div><dt>Material</dt><dd>{materialLabels[project.answers.material]}</dd></div><div><dt>Prazo</dt><dd>{project.answers.prazoDiasPedido ? `${project.answers.prazoDiasPedido} dias` : "Não definido"}</dd></div></dl><div className="project-card-bottom"><div><span>Menor</span><strong>{formatCurrency(project.result.preco.low)}</strong></div><div><span>Típico</span><strong>{formatCurrency(project.result.preco.typical)}</strong></div><div><span>Maior</span><strong>{formatCurrency(project.result.preco.high)}</strong></div></div><button className="project-more" onClick={() => setDetailProject(project)}>Ver mais <ArrowUpRight size={16} /></button></article>)}</div> : <div className="projects-empty"><div className="empty-number">00</div><div><h3>{userEmail ? "Seu arquivo começa aqui." : "Um lugar para guardar clareza."}</h3><p>{userEmail ? "Depois de calcular, salve uma estimativa para consultar as configurações e a faixa novamente." : "Crie uma conta ou entre para salvar estimativas e acompanhar os projetos que você dimensionou."}</p><button className="line-button" onClick={userEmail ? resetCalculator : () => openAuth("criar")}>{userEmail ? "Calcular primeiro projeto" : "Criar conta"}<ArrowRight size={17} /></button></div></div>}
       </section>
 
-      <footer className="site-footer"><div className="footer-brand"><span className="brand-symbol"><img src={LOGO_IMAGE} alt="" /></span><span className="brand-wordmark">FLUI</span></div><p>Clareza para o trabalho criativo.</p><div className="footer-meta"><span>PRICE ENGINE / MVP</span><span>© 2026 FLUI</span></div></footer>
+      <footer className="site-footer"><div className="footer-brand"><span className="brand-symbol"><img src={LOGO_IMAGE} alt="FLUI" /></span></div><p>Clareza para o trabalho criativo.</p><div className="footer-meta"><span>PRICE ENGINE / MVP</span><span>© 2026 FLUI</span></div></footer>
 
       {categoryHelpOpen && <div className="modal-layer" role="dialog" aria-modal="true" aria-label="Como escolher o tipo de projeto"><button className="modal-scrim" onClick={() => setCategoryHelpOpen(false)} aria-label="Fechar explicação" /><div className="info-modal"><div className="modal-top"><span>GUIA RÁPIDO</span><button className="icon-button" onClick={() => setCategoryHelpOpen(false)} aria-label="Fechar"><X size={19} /></button></div><h3>Escolha pelo jeito<br />que o projeto nasce.</h3><div className="guide-list"><div><span>01</span><strong>Institucional / comercial</strong><p>Você já tem briefing, roteiro ou material encaminhado.</p></div><div><span>02</span><strong>YouTube padrão</strong><p>Existe uma cadência de edição e parte do conteúdo já está definida.</p></div><div><span>03</span><strong>Autoral / documental</strong><p>O trabalho envolve criar a narrativa, pesquisar ou desenvolver uma linguagem própria.</p></div></div><button className="small-blue-button" onClick={() => setCategoryHelpOpen(false)}>Entendi <Check size={16} /></button></div></div>}
 
