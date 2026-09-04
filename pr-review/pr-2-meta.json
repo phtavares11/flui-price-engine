@@ -1,0 +1,44 @@
+[1;37m{[m
+  [1;34m"additions"[m[1;37m:[m 6[1;37m,[m
+  [1;34m"author"[m[1;37m:[m [1;37m{[m
+    [1;34m"id"[m[1;37m:[m [32m"U_kgDODOavcg"[m[1;37m,[m
+    [1;34m"is_bot"[m[1;37m:[m [33mfalse[m[1;37m,[m
+    [1;34m"login"[m[1;37m:[m [32m"phtavares11"[m[1;37m,[m
+    [1;34m"name"[m[1;37m:[m [32m"Paulo"[m
+  [1;37m}[m[1;37m,[m
+  [1;34m"baseRefName"[m[1;37m:[m [32m"main"[m[1;37m,[m
+  [1;34m"body"[m[1;37m:[m [32m"Foi feito uma atualização no UI do site, para melhor visualização dos elementos."[m[1;37m,[m
+  [1;34m"commits"[m[1;37m:[m [1;37m[[m
+    [1;37m{[m
+      [1;34m"authoredDate"[m[1;37m:[m [32m"2026-09-03T12:05:48Z"[m[1;37m,[m
+      [1;34m"authors"[m[1;37m:[m [1;37m[[m
+        [1;37m{[m
+          [1;34m"email"[m[1;37m:[m [32m"phtavaresmelo11@gmail.com"[m[1;37m,[m
+          [1;34m"id"[m[1;37m:[m [32m"U_kgDODOavcg"[m[1;37m,[m
+          [1;34m"login"[m[1;37m:[m [32m"phtavares11"[m[1;37m,[m
+          [1;34m"name"[m[1;37m:[m [32m"Paulo"[m
+        [1;37m}[m
+      [1;37m][m[1;37m,[m
+      [1;34m"committedDate"[m[1;37m:[m [32m"2026-09-03T12:05:48Z"[m[1;37m,[m
+      [1;34m"messageBody"[m[1;37m:[m [32m"Atualização para melhorar o UI do site, sobreposições acontecendo."[m[1;37m,[m
+      [1;34m"messageHeadline"[m[1;37m:[m [32m"Atualizar o index.css"[m[1;37m,[m
+      [1;34m"oid"[m[1;37m:[m [32m"70bd44241330c2a7c948ca1c33319325d0109435"[m
+    [1;37m}[m
+  [1;37m][m[1;37m,[m
+  [1;34m"deletions"[m[1;37m:[m 5[1;37m,[m
+  [1;34m"files"[m[1;37m:[m [1;37m[[m
+    [1;37m{[m
+      [1;34m"path"[m[1;37m:[m [32m"client/src/index.css"[m[1;37m,[m
+      [1;34m"additions"[m[1;37m:[m 6[1;37m,[m
+      [1;34m"deletions"[m[1;37m:[m 5[1;37m,[m
+      [1;34m"changeType"[m[1;37m:[m [32m"MODIFIED"[m
+    [1;37m}[m
+  [1;37m][m[1;37m,[m
+  [1;34m"headRefName"[m[1;37m:[m [32m"style"[m[1;37m,[m
+  [1;34m"isDraft"[m[1;37m:[m [33mfalse[m[1;37m,[m
+  [1;34m"mergeable"[m[1;37m:[m [32m"MERGEABLE"[m[1;37m,[m
+  [1;34m"number"[m[1;37m:[m 2[1;37m,[m
+  [1;34m"state"[m[1;37m:[m [32m"OPEN"[m[1;37m,[m
+  [1;34m"title"[m[1;37m:[m [32m"Atualizar o index.css"[m[1;37m,[m
+  [1;34m"url"[m[1;37m:[m [32m"https://github.com/phtavares11/flui-price-engine/pull/2"[m
+[1;37m}[m

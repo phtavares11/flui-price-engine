@@ -1,10 +1,10 @@
-# Revisão de UI/UX e responsividade — FLUI Price Engine
+# Recalibração provisória do motor — FLUI Price Engine
 
-- [x] Auditar o espaçamento do header em relação ao título da hero em desktop e notebook.
-- [x] Auditar a linha conectora e os seis marcadores do wizard em introdução e etapas.
-- [x] Auditar a composição mobile da waitlist em 375px e 390px.
-- [x] Revisar espaçamento vertical das telas do wizard em larguras estreitas sem mudar identidade, textos ou estrutura.
-- [x] Aplicar correções orgânicas exclusivamente de layout e responsividade.
-- [x] Capturar verificações em desktop 1280px, notebook 1024px e mobile 390px/375px.
-- [x] Executar `pnpm check` e `pnpm build`.
-- [ ] Salvar checkpoint final e entregar a revisão.
+- [x] Revisar as premissas e separar o que é ajuste provisório do que depende de dados reais.
+- [x] Aplicar a interpolação do fator de horas do iniciante ao TYPICAL e manter a ordem LOW ≤ TYPICAL ≤ HIGH.
+- [x] Preservar a assinatura, os tipos, a urgência e os rótulos atuais da interface.
+- [x] Documentar que Institucional e Autoral ainda precisam de validação com dados independentes.
+- [x] Executar casos A/B e uma varredura de invariantes em 324 combinações válidas.
+- [x] Rodar `pnpm check` e `pnpm build`.
+- [ ] Verificar visualmente o resultado e salvar checkpoint.
+- [ ] Entregar a recalibração deixando claro que é provisória.

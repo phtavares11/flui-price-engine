@@ -1,0 +1,13 @@
+
+> flui-price-engine@1.0.0 build /tmp/flui-pr2
+> vite build && esbuild server/index.ts --platform=node --packages=external --bundle --format=esm --outdir=dist
+
+vite v7.1.9 building for production...
+transforming...
+✓ 1623 modules transformed.
+rendering chunks...
+computing gzip size...
+../dist/public/index.html                 368.12 kB │ gzip: 105.78 kB
+../dist/public/assets/index-DKbx-A2L.css  143.09 kB │ gzip:  23.86 kB
+../dist/public/assets/index-BUmB5P1G.js   642.14 kB │ gzip: 175.03 kB
+✓ built in 4.28s

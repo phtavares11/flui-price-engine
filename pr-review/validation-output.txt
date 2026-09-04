@@ -1,0 +1,74 @@
+{
+  "case": "A",
+  "main": {
+    "horas": {
+      "min": 42,
+      "max": 68,
+      "central": 55
+    },
+    "complexidade": 0.38,
+    "taxaTypical": 77.5,
+    "preco": {
+      "low": 2200,
+      "typical": 4263,
+      "high": 7700
+    },
+    "urgencia": null
+  },
+  "pr1": {
+    "horas": {
+      "min": 8.4,
+      "max": 12.2,
+      "central": 10.3
+    },
+    "complexidade": 0.38,
+    "taxaTypical": 77.5,
+    "preco": {
+      "low": 536,
+      "typical": 798,
+      "high": 1442
+    },
+    "urgencia": null
+  }
+}
+{
+  "case": "B",
+  "main": {
+    "horas": {
+      "min": 10,
+      "max": 17,
+      "central": 13.5
+    },
+    "complexidade": 0,
+    "taxaTypical": 40,
+    "preco": {
+      "low": 610,
+      "typical": 610,
+      "high": 2135
+    },
+    "urgencia": {
+      "prazoConfortavelDias": 2.7,
+      "prazoPedidoDias": 2,
+      "adicionalAplicado": "13%"
+    }
+  },
+  "pr1": {
+    "horas": {
+      "min": 0.8,
+      "max": 3.3,
+      "central": 2
+    },
+    "complexidade": 0,
+    "taxaTypical": 40,
+    "preco": {
+      "low": 104,
+      "typical": 80,
+      "high": 280
+    },
+    "urgencia": {
+      "prazoConfortavelDias": 0.4,
+      "prazoPedidoDias": 2,
+      "adicionalAplicado": "0%"
+    }
+  }
+}

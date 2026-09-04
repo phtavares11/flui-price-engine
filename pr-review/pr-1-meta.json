@@ -1,0 +1,44 @@
+[1;37m{[m
+  [1;34m"additions"[m[1;37m:[m 29[1;37m,[m
+  [1;34m"author"[m[1;37m:[m [1;37m{[m
+    [1;34m"id"[m[1;37m:[m [32m"U_kgDODOavcg"[m[1;37m,[m
+    [1;34m"is_bot"[m[1;37m:[m [33mfalse[m[1;37m,[m
+    [1;34m"login"[m[1;37m:[m [32m"phtavares11"[m[1;37m,[m
+    [1;34m"name"[m[1;37m:[m [32m"Paulo"[m
+  [1;37m}[m[1;37m,[m
+  [1;34m"baseRefName"[m[1;37m:[m [32m"main"[m[1;37m,[m
+  [1;34m"body"[m[1;37m:[m [32m"Foi feitos uma atualização no calculo do motor."[m[1;37m,[m
+  [1;34m"commits"[m[1;37m:[m [1;37m[[m
+    [1;37m{[m
+      [1;34m"authoredDate"[m[1;37m:[m [32m"2026-09-02T12:05:48Z"[m[1;37m,[m
+      [1;34m"authors"[m[1;37m:[m [1;37m[[m
+        [1;37m{[m
+          [1;34m"email"[m[1;37m:[m [32m"phtavaresmelo11@gmail.com"[m[1;37m,[m
+          [1;34m"id"[m[1;37m:[m [32m"U_kgDODOavcg"[m[1;37m,[m
+          [1;34m"login"[m[1;37m:[m [32m"phtavares11"[m[1;37m,[m
+          [1;34m"name"[m[1;37m:[m [32m"Paulo"[m
+        [1;37m}[m
+      [1;37m][m[1;37m,[m
+      [1;34m"committedDate"[m[1;37m:[m [32m"2026-09-02T12:05:48Z"[m[1;37m,[m
+      [1;34m"messageBody"[m[1;37m:[m [32m"Atualização no motor de precificação, tentativa de realismo e confiança maior."[m[1;37m,[m
+      [1;34m"messageHeadline"[m[1;37m:[m [32m"Atualizar o pricing-engine.ts"[m[1;37m,[m
+      [1;34m"oid"[m[1;37m:[m [32m"d3f32ceb6009fe4bbd1a0d5daf11bcd0e1327695"[m
+    [1;37m}[m
+  [1;37m][m[1;37m,[m
+  [1;34m"deletions"[m[1;37m:[m 5[1;37m,[m
+  [1;34m"files"[m[1;37m:[m [1;37m[[m
+    [1;37m{[m
+      [1;34m"path"[m[1;37m:[m [32m"client/src/lib/pricing-engine.ts"[m[1;37m,[m
+      [1;34m"additions"[m[1;37m:[m 29[1;37m,[m
+      [1;34m"deletions"[m[1;37m:[m 5[1;37m,[m
+      [1;34m"changeType"[m[1;37m:[m [32m"MODIFIED"[m
+    [1;37m}[m
+  [1;37m][m[1;37m,[m
+  [1;34m"headRefName"[m[1;37m:[m [32m"refactor"[m[1;37m,[m
+  [1;34m"isDraft"[m[1;37m:[m [33mfalse[m[1;37m,[m
+  [1;34m"mergeable"[m[1;37m:[m [32m"MERGEABLE"[m[1;37m,[m
+  [1;34m"number"[m[1;37m:[m 1[1;37m,[m
+  [1;34m"state"[m[1;37m:[m [32m"OPEN"[m[1;37m,[m
+  [1;34m"title"[m[1;37m:[m [32m"Atualizar o pricing-engine.ts"[m[1;37m,[m
+  [1;34m"url"[m[1;37m:[m [32m"https://github.com/phtavares11/flui-price-engine/pull/1"[m
+[1;37m}[m

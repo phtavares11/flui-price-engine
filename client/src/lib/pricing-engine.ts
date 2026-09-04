@@ -1,5 +1,8 @@
 // FLUI — Editorial de Precisão: adapter isolado do motor de preço.
-// A implementação abaixo replica exatamente o motor de orçamento fornecido no prompt.
+// v1.2 — recalibração provisória baseada no arquivo enviado pelo usuário.
+// Esta versão corrige a ordenação LOW/TYPICAL/HIGH sem tratar os valores como
+// fechamento matemático definitivo; Institucional e Autoral ainda precisam de
+// validação com dados independentes de projetos reais.
 
 export type Categoria = "institucional" | "youtube" | "autoral";
 export type Audio = "basico" | "moderado" | "completo";
@@ -43,9 +46,11 @@ const TAXAS = {
   profissional: 140,
 };
 
+// Recalibração provisória baseada em preço real informado pelo usuário.
+// Institucional foi ajustada por proporção e ainda requer validação independente.
 const CATEGORIA_HORAS_POR_MIN: Record<Categoria, [number, number]> = {
-  institucional: [2, 3],
-  youtube: [3, 5],
+  institucional: [0.15, 0.25],
+  youtube: [0.2, 0.35],
   autoral: [5, 10],
 };
 
@@ -76,6 +81,7 @@ const PESO_COMPLEXIDADE = {
 
 const RITMO_HORAS_POR_DIA = 5;
 const URGENCIA_ADICIONAL_MAXIMO = 0.5;
+const FATOR_INICIANTE = 1.3;
 
 export function calcularOrcamento(input: OrcamentoInput): OrcamentoResult {
   const { categoria, duracaoMinutos, audio, motion, material, prazoDiasPedido } = input;
@@ -110,9 +116,14 @@ export function calcularOrcamento(input: OrcamentoInput): OrcamentoResult {
 
   const taxaTypical = TAXAS.iniciante + complexidade * (TAXAS.profissional - TAXAS.iniciante);
 
-  let precoLow = horasCentral * TAXAS.iniciante;
-  let precoTypical = horasCentral * taxaTypical;
+  // O fator interpola de 1.3 em complexidade 0 até 1.0 em complexidade 1.
+  // Assim a faixa preserva LOW <= TYPICAL <= HIGH em cenários válidos.
+  const fatorHorasTypical = FATOR_INICIANTE + complexidade * (1 - FATOR_INICIANTE);
+
+  const precoLow = horasCentral * FATOR_INICIANTE * TAXAS.iniciante;
+  let precoTypical = horasCentral * fatorHorasTypical * taxaTypical;
   let precoHigh = horasCentral * TAXAS.profissional;
+  let precoLowFinal = precoLow;
 
   let urgenciaInfo: OrcamentoUrgencia | null = null;
   if (prazoDiasPedido != null) {
@@ -125,7 +136,7 @@ export function calcularOrcamento(input: OrcamentoInput): OrcamentoResult {
       adicional = compressaoLimitada * URGENCIA_ADICIONAL_MAXIMO;
     }
 
-    precoLow *= 1 + adicional;
+    precoLowFinal *= 1 + adicional;
     precoTypical *= 1 + adicional;
     precoHigh *= 1 + adicional;
 
@@ -145,7 +156,7 @@ export function calcularOrcamento(input: OrcamentoInput): OrcamentoResult {
     complexidade: Number(complexidade.toFixed(2)),
     taxaTypical: Number(taxaTypical.toFixed(2)),
     preco: {
-      low: Math.round(precoLow),
+      low: Math.round(precoLowFinal),
       typical: Math.round(precoTypical),
       high: Math.round(precoHigh),
     },
@@ -153,3 +164,7 @@ export function calcularOrcamento(input: OrcamentoInput): OrcamentoResult {
     aviso: "Estimativa orientativa baseada em relatos reais de profissionais, não um preço fixo de mercado.",
   };
 }
+
+// Institucional e autoral continuam provisórias: a primeira foi ajustada por
+// proporção e a segunda permanece baseada em um caso pessoal atípico. Validar
+// ambas com uma amostra de projetos reais antes de considerar o motor final.
