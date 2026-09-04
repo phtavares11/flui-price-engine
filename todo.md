@@ -1,10 +1,9 @@
-# Logo transparente e escala visual — FLUI Price Engine
+# Ajuste específico da logo — FLUI Price Engine
 
-- [x] Gerar uma versão PNG transparente contendo somente o símbolo da logo enviada.
-- [x] Publicar o novo ativo na área persistente de assets.
-- [x] Aumentar o símbolo no header para uma presença proporcional ao botão de menu.
-- [x] Ajustar a aplicação no rodapé e preservar contraste em fundo azul.
-- [x] Atualizar o favicon para a versão transparente.
-- [x] Validar em desktop e mobile, incluindo alinhamento e proporção.
+- [x] Confirmar as regras atuais que adicionam fundo e container à logo no header e footer.
+- [x] Remover `background-color`, borda, sombra e container colorido do símbolo nos dois pontos.
+- [x] Aumentar somente o tamanho visual do símbolo, mantendo altura e alinhamento do header/footer.
+- [x] Preservar a transparência e a forma original da logo.
+- [x] Validar header e footer em desktop, tablet e mobile.
 - [x] Executar `pnpm check` e `pnpm build`.
-- [ ] Salvar checkpoint e entregar a atualização.
+- [ ] Salvar checkpoint e entregar o ajuste.
