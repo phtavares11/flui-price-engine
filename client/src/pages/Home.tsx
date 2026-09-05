@@ -50,7 +50,7 @@ type SavedProject = {
 };
 
 const HERO_IMAGE = "/manus-storage/flui-hero-editorial_2aecb8cb.jpg";
-const LOGO_IMAGE = "/manus-storage/flui-logo-transparent-final_2f79033a.png";
+const LOGO_IMAGE = "/manus-storage/flui-mark_b7fbcf61.png";
 const CATEGORY_IMAGES = {
   institucional: "/manus-storage/flui-category-institutional_0ca1ec49.jpg",
   youtube: "/manus-storage/flui-category-youtube_326a7ee2.jpg",
@@ -297,15 +297,29 @@ export default function Home() {
     toast("Você saiu da conta neste dispositivo.");
   };
 
-  const handleWaitlistSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleWaitlistSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!isValidEmail(waitlistEmail)) {
       setWaitlistError("Digite um e-mail válido.");
       return;
     }
-    window.localStorage.setItem("flui-waitlist-email", waitlistEmail.trim().toLowerCase());
     setWaitlistError("");
-    setWaitlistSent(true);
+    try {
+      const response = await fetch("/api/waitlist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: waitlistEmail.trim().toLowerCase(), role: waitlistRole }),
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => null);
+        setWaitlistError(data?.error || "Não foi possível concluir o cadastro. Tente novamente.");
+        return;
+      }
+      window.localStorage.setItem("flui-waitlist-email", waitlistEmail.trim().toLowerCase());
+      setWaitlistSent(true);
+    } catch (error) {
+      setWaitlistError("Não foi possível conectar ao servidor. Tente novamente em instantes.");
+    }
   };
 
   const handleReportSubmit = (event: React.FormEvent<HTMLFormElement>) => {
@@ -324,7 +338,7 @@ export default function Home() {
     <main className="flui-page">
       <header className="site-header">
         <button className="brand-lockup" onClick={() => scrollTo("top")} aria-label="Voltar ao início">
-          <span className="brand-symbol"><img src={LOGO_IMAGE} alt="FLUI" /></span>
+          <span className="brand-symbol"><img src={LOGO_IMAGE} alt="" /></span>
         </button>
         <div className="header-meta"><span className="header-rule" /><span>PRICE ENGINE · MVP</span></div>
         <button className="menu-trigger" onClick={() => setMenuOpen(true)} aria-label="Abrir menu"><Menu size={21} strokeWidth={1.8} /></button>
@@ -353,7 +367,7 @@ export default function Home() {
       )}
 
       <section id="top" className="hero-section">
-        <div className="hero-copy" style={{paddingTop: '5px'}}>
+        <div className="hero-copy">
           <p className="eyebrow"><span className="eyebrow-dot" />FLUI PRICE ENGINE / MVP</p>
           <h1>DESCUBRA O<br /><em>VALOR</em> DO SEU<br />PROJETO.</h1>
           <p className="hero-deck">Uma estimativa inteligente para contratar serviços criativos e técnicos com mais clareza, antes de publicar na FLUI.</p>
@@ -413,20 +427,20 @@ export default function Home() {
 
             {step === 7 && <div className="processing-state step-enter"><div className="processing-orbit"><span /><span /><span /></div><p className="eyebrow">FLUI / ENGINE</p><h3>ANALISANDO<br />O PROJETO<span>...</span></h3><p>Cruzando as características do projeto para estimar o esforço necessário.</p></div>}
 
-            {step === 8 && result && <div className="result-preview step-enter"><div className="result-preview-kicker"><span>RESULTADO PRONTO</span><span>06 / 06</span></div><h3>O VALOR DO<br /><em>SEU PROJETO.</em></h3><div className="result-mini"><span>PONTO DE PARTIDA</span><strong>{formatCurrency(result.preco.typical)}</strong></div><div className="result-mini-range"><span>A PARTIR DE <b>{formatCurrency(result.preco.low)}</b></span><span>ATÉ <b>{formatCurrency(result.preco.high)}</b></span></div><button className="primary-button" onClick={() => document.getElementById("resultado")?.scrollIntoView({ behavior: "smooth", block: "start" })}>Ver resultado completo <ArrowDownRight size={18} /></button></div>}
+            {step === 8 && result && <div className="result-preview step-enter"><div className="result-preview-kicker"><span>RESULTADO PRONTO</span><span>06 / 06</span></div><h3>O VALOR DO<br /><em>SEU PROJETO.</em></h3><div className="result-mini"><span>PONTO DE PARTIDA</span><strong>{formatCurrency(result.preco.typical)}</strong></div><div className="result-mini-range"><span>A PARTIR DE <b>{formatCurrency(result.preco.low)}</b></span><span>ATÉ <b>{formatCurrency(result.preco.high)}</b></span></div><button className="primary-button" onClick={() => document.getElementById("resultado")?.scrollIntoView({ behavior: "smooth", block: "start" })}>Ver resultado completo <ArrowDownRight size={18} /></button><button className="line-button" onClick={resetCalculator}><FilePlus2 size={16} />Calcular outro projeto</button></div>}
           </div>
         </div>
       </section>
 
       {step === 8 && result && <section id="resultado" className="result-section section-pad">
         <div className="section-index"><span>04</span><span>RESULTADO</span></div>
-        <div className="result-header"><div><p className="kicker">UMA LEITURA DO SEU ESCOPO</p><h2>O valor do<br /><em>seu projeto.</em></h2></div><div className="result-header-actions"><button className="line-button" onClick={() => { setStep(1); window.setTimeout(() => document.getElementById("calculadora")?.scrollIntoView({ behavior: "smooth" }), 30); }}><Pencil size={16} />Ajustar respostas</button><button className="primary-button" onClick={openSave}><Save size={17} />Salvar projeto</button></div></div>
+        <div className="result-header"><div><p className="kicker">UMA LEITURA DO SEU ESCOPO</p><h2>O valor do<br /><em>seu projeto.</em></h2></div><div className="result-header-actions"><button className="line-button" onClick={() => { setStep(1); window.setTimeout(() => document.getElementById("calculadora")?.scrollIntoView({ behavior: "smooth" }), 30); }}><Pencil size={16} />Ajustar respostas</button><button className="line-button" onClick={resetCalculator}><FilePlus2 size={16} />Calcular novo projeto</button><button className="primary-button" onClick={openSave}><Save size={17} />Salvar projeto</button></div></div>
         <div className="result-board">
           <div className="result-typical"><span className="result-label">PONTO DE PARTIDA</span><strong>{formatCurrency(result.preco.typical)}</strong><p>Faixa recomendada: {formatCurrency(result.preco.low)} a {formatCurrency(result.preco.high)}, com {formatCurrency(result.preco.typical)} como ponto de partida mais equilibrado para esse tipo de projeto.</p></div>
           <div className="result-range"><div><span>FAIXA INFERIOR</span><strong>{formatCurrency(result.preco.low)}</strong><small>Preço de referência mais baixo.</small></div><div className="range-recommended"><span>RECOMENDADO</span><strong>{formatCurrency(result.preco.typical)}</strong><small>Ponto de partida mais equilibrado.</small></div><div><span>FAIXA SUPERIOR</span><strong>{formatCurrency(result.preco.high)}</strong><small>Para maior complexidade ou escopo.</small></div></div>
         </div>
         {result.urgencia && result.urgencia.adicionalAplicado !== "0%" && <p className="urgency-note"><Zap size={15} />Este valor já inclui um acréscimo de {result.urgencia.adicionalAplicado} devido ao prazo solicitado.</p>}
-        <div className="transparency-note"><Info size={18} /><p>{result.aviso} A calibração atual é provisória e será refinada conforme a FLUI reunir mais relatos de projetos reais.</p></div>
+        <div className="transparency-note"><Info size={18} /><p>Essa é uma estimativa orientativa baseada em como profissionais reais trabalham — não é um preço fixo de mercado.</p></div>
         <div className="result-cta"><div><p className="kicker">PRÓXIMO MOVIMENTO</p><h3>Quer transformar<br />essa estimativa em um projeto?</h3><p>Encontre profissionais ou publique seu projeto na FLUI.</p></div><button className="primary-button" onClick={() => scrollTo("waitlist")}>Conheça a FLUI <ArrowUpRight size={18} /></button></div>
         <div className="feedback-block"><div><p className="kicker">CONTRIBUA COM A BASE</p><h3>Você já executou<br />um projeto parecido?</h3><p>Ajude a FLUI a melhorar suas estimativas.</p></div>{reportSent ? <div className="feedback-success"><Check size={20} /><strong>Contribuição recebida.</strong><span>Obrigado por ajudar a deixar o mercado mais claro.</span></div> : <button className="line-button" onClick={() => setReportOpen((current) => !current)}>Relatar projeto <ArrowRight size={17} /></button>}</div>
         {reportOpen && !reportSent && <form className="feedback-form" onSubmit={handleReportSubmit}><label>Valor cobrado/pago<input required type="number" min="1" placeholder="R$" value={reportPrice} onChange={(event) => setReportPrice(event.target.value)} /></label><label>Observação <span className="optional">opcional</span><textarea rows={2} placeholder="O que mais influenciou esse projeto?" value={reportComment} onChange={(event) => setReportComment(event.target.value)} /></label><button className="small-blue-button" type="submit">Enviar contribuição <ArrowRight size={16} /></button></form>}
@@ -443,7 +457,7 @@ export default function Home() {
         {userEmail && projects.length > 0 ? <div className="projects-grid">{projects.map((project, index) => <article className="project-card" key={project.id}><div className="project-card-top"><span>{(index + 1).toString().padStart(2, "0")}</span><span>{formatDate(project.createdAt)}</span></div><h3>{project.title}</h3><p className="project-duration">{project.answers.duracaoMinutos} MIN · {projectLabels[project.answers.categoria]}</p><dl><div><dt>Áudio</dt><dd>{audioLabels[project.answers.audio]}</dd></div><div><dt>Motion</dt><dd>{motionLabels[project.answers.motion]}</dd></div><div><dt>Material</dt><dd>{materialLabels[project.answers.material]}</dd></div><div><dt>Prazo</dt><dd>{project.answers.prazoDiasPedido ? `${project.answers.prazoDiasPedido} dias` : "Não definido"}</dd></div></dl><div className="project-card-bottom"><div><span>Menor</span><strong>{formatCurrency(project.result.preco.low)}</strong></div><div><span>Típico</span><strong>{formatCurrency(project.result.preco.typical)}</strong></div><div><span>Maior</span><strong>{formatCurrency(project.result.preco.high)}</strong></div></div><button className="project-more" onClick={() => setDetailProject(project)}>Ver mais <ArrowUpRight size={16} /></button></article>)}</div> : <div className="projects-empty"><div className="empty-number">00</div><div><h3>{userEmail ? "Seu arquivo começa aqui." : "Um lugar para guardar clareza."}</h3><p>{userEmail ? "Depois de calcular, salve uma estimativa para consultar as configurações e a faixa novamente." : "Crie uma conta ou entre para salvar estimativas e acompanhar os projetos que você dimensionou."}</p><button className="line-button" onClick={userEmail ? resetCalculator : () => openAuth("criar")}>{userEmail ? "Calcular primeiro projeto" : "Criar conta"}<ArrowRight size={17} /></button></div></div>}
       </section>
 
-      <footer className="site-footer"><div className="footer-brand"><span className="brand-symbol"><img src={LOGO_IMAGE} alt="FLUI" /></span></div><p>Clareza para o trabalho criativo.</p><div className="footer-meta"><span>PRICE ENGINE / MVP</span><span>© 2026 FLUI</span></div></footer>
+      <footer className="site-footer"><div className="footer-brand"><span className="brand-symbol"><img src={LOGO_IMAGE} alt="" /></span></div><p>Clareza para o trabalho criativo.</p><div className="footer-meta"><span>PRICE ENGINE / MVP</span><span>© 2026 FLUI</span></div></footer>
 
       {categoryHelpOpen && <div className="modal-layer" role="dialog" aria-modal="true" aria-label="Como escolher o tipo de projeto"><button className="modal-scrim" onClick={() => setCategoryHelpOpen(false)} aria-label="Fechar explicação" /><div className="info-modal"><div className="modal-top"><span>GUIA RÁPIDO</span><button className="icon-button" onClick={() => setCategoryHelpOpen(false)} aria-label="Fechar"><X size={19} /></button></div><h3>Escolha pelo jeito<br />que o projeto nasce.</h3><div className="guide-list"><div><span>01</span><strong>Institucional / comercial</strong><p>Você já tem briefing, roteiro ou material encaminhado.</p></div><div><span>02</span><strong>YouTube padrão</strong><p>Existe uma cadência de edição e parte do conteúdo já está definida.</p></div><div><span>03</span><strong>Autoral / documental</strong><p>O trabalho envolve criar a narrativa, pesquisar ou desenvolver uma linguagem própria.</p></div></div><button className="small-blue-button" onClick={() => setCategoryHelpOpen(false)}>Entendi <Check size={16} /></button></div></div>}
 
