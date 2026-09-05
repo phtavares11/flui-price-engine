@@ -353,7 +353,7 @@ export default function Home() {
       )}
 
       <section id="top" className="hero-section">
-        <div className="hero-copy">
+        <div className="hero-copy" style={{paddingTop: '5px'}}>
           <p className="eyebrow"><span className="eyebrow-dot" />FLUI PRICE ENGINE / MVP</p>
           <h1>DESCUBRA O<br /><em>VALOR</em> DO SEU<br />PROJETO.</h1>
           <p className="hero-deck">Uma estimativa inteligente para contratar serviços criativos e técnicos com mais clareza, antes de publicar na FLUI.</p>
