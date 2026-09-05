@@ -1,9 +1,8 @@
-# Ajuste específico da logo — FLUI Price Engine
+# Substituição do index.css — FLUI Price Engine
 
-- [x] Confirmar as regras atuais que adicionam fundo e container à logo no header e footer.
-- [x] Remover `background-color`, borda, sombra e container colorido do símbolo nos dois pontos.
-- [x] Aumentar somente o tamanho visual do símbolo, mantendo altura e alinhamento do header/footer.
-- [x] Preservar a transparência e a forma original da logo.
-- [x] Validar header e footer em desktop, tablet e mobile.
+- [x] Comparar o CSS anexado com o `client/src/index.css` atual.
+- [x] Confirmar que os seletores usados pelo `Home.tsx` continuam cobertos.
+- [x] Substituir integralmente o `client/src/index.css` pelo conteúdo anexado.
 - [x] Executar `pnpm check` e `pnpm build`.
-- [ ] Salvar checkpoint e entregar o ajuste.
+- [x] Validar visualmente a página após a troca.
+- [ ] Salvar checkpoint e entregar a versão atualizada.

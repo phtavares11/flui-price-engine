@@ -103,7 +103,7 @@
 .header-rule { display: block; width: 26px; height: 1px; background: currentColor; }
 .menu-trigger { justify-self: end; display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; background: rgba(231,231,229,.88); color: var(--flui-ink); box-shadow: 0 6px 17px rgba(0,0,0,.09); transition: transform .18s var(--ease-out), background .18s var(--ease-out); }
 .menu-trigger:hover { background: var(--flui-yellow); transform: rotate(-4deg) translateY(-2px); }
-.hero-section { position: relative; display: flex; align-items: center; min-height: 750px; height: 100svh; max-height: 980px; padding: 125px 6vw 70px; }
+.hero-section { position: relative; display: flex; align-items: center; min-height: 100svh; padding: 125px 6vw 70px; }
 .hero-section::after { position: absolute; right: 0; bottom: 0; left: 0; height: 1px; background: rgba(0,0,0,.14); content: ""; }
 .hero-copy { position: relative; z-index: 2; width: 55%; max-width: 690px; padding-top: 24px; }
 .hero-copy h1, .manifesto-section h2, .calculator-heading h2, .result-header h2, .waitlist-copy h2, .projects-header h2 { margin: 0; font-family: "Space Grotesk", sans-serif; font-weight: 700; letter-spacing: -.075em; line-height: .9; text-transform: uppercase; }
@@ -501,8 +501,8 @@
 
   .progress-rail-body {
     position: relative;
-    flex: 1 1 auto;
-    min-height: 305px;
+    flex: 0 0 305px;
+    height: 305px;
     margin: 24px 0;
   }
 
