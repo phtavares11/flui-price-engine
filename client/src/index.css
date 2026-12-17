@@ -612,3 +612,31 @@
     padding: 24px 22px;
   }
 }
+/* FLUI motor v2 — wizard agrupado e resultado detalhado (mesmos tokens --flui-*) */
+.question-group { margin-top: 34px; }
+.question-group:first-of-type { margin-top: 0; }
+.question-subtitle { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; color: var(--flui-ink); font-family: "IBM Plex Mono", monospace; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.question-subtitle::before { display: inline-block; width: 26px; height: 1px; background: var(--flui-blue); content: ""; }
+.question-subtitle .optional { color: var(--flui-blue); }
+.choice-stack-compact .text-choice { padding: 15px 18px; }
+.duration-chips-revisoes { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 510px; }
+.beta-badge { display: inline-flex; margin: 22px 0 0; padding: 7px 12px; border: 1px solid var(--flui-blue); border-radius: 999px; color: var(--flui-blue); font-family: "IBM Plex Mono", monospace; font-size: 10px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.result-details { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 43px; }
+.result-panel { padding: 30px; border-radius: 17px; background: var(--flui-white); box-shadow: 0 4px 0 rgba(0,0,0,.03); }
+.breakdown-list { display: grid; gap: 0; margin: 6px 0 0; }
+.breakdown-list > div { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; padding: 10px 0; border-top: 1px solid var(--flui-line); }
+.breakdown-list dt { color: var(--flui-ink); font-size: 13px; font-weight: 600; }
+.breakdown-list dt small { display: block; margin-top: 2px; color: var(--flui-muted); font-size: 11px; font-weight: 400; }
+.breakdown-list dd { margin: 0; font-family: "Space Grotesk", sans-serif; font-size: 16px; font-weight: 600; letter-spacing: -.04em; white-space: nowrap; }
+.breakdown-list .breakdown-total dt, .breakdown-list .breakdown-total dd { color: var(--flui-blue); }
+.confidence-level { margin: 0; font-family: "Space Grotesk", sans-serif; font-size: clamp(2.2rem, 4vw, 3.4rem); font-weight: 700; letter-spacing: -.06em; line-height: .92; text-transform: uppercase; }
+.confidence-level span { color: var(--flui-muted); font-family: "IBM Plex Mono", monospace; font-size: 12px; letter-spacing: .05em; }
+.confidence-reasons { margin: 16px 0 0; padding-left: 18px; color: var(--flui-muted); font-size: 13px; line-height: 1.55; }
+.confidence-note { margin: 16px 0 0; color: var(--flui-muted); font-size: 13px; }
+.explanation-text { margin: 24px 0 0; padding-top: 20px; border-top: 1px solid var(--flui-line); color: rgba(0,0,0,.72); font-size: 14px; line-height: 1.6; }
+@media (max-width: 760px) {
+  .result-details { grid-template-columns: 1fr; }
+  .result-panel { padding: 24px; }
+  .duration-chips-revisoes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .duration-chips-revisoes .duration-chip:last-child { grid-column: auto; }
+}
