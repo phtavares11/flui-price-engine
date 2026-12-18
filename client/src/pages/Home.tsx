@@ -27,6 +27,26 @@ import {
   Zap,
 } from "lucide-react";
 import { toast } from "sonner";
+import { Link } from "wouter";
+import { AVISO_SEM_SUPABASE, supabase, supabaseConfigurado } from "@/lib/supabase";
+import {
+  apagarMeusDados,
+  entrarWaitlist,
+  enviarRelato,
+  excluirProjeto,
+  garantirProfile,
+  isValidEmail,
+  listarProjetos,
+  listarRelatos,
+  mensagemErroAuth,
+  migrarProjetosLocais,
+  salvarProjeto,
+  validarCadastro,
+  validarWaitlist,
+  type Papel,
+  type SavedProject,
+  type SavedReport,
+} from "@/lib/flui-data";
 import {
   estimarPreco,
   type Audio,
@@ -58,22 +78,6 @@ type WizardAnswers = {
   cliente?: Cliente;
   extras: Extra[];
   prazoDias?: number;
-};
-
-type SavedProject = {
-  id: string;
-  title: string;
-  answers: EstimativaInput;
-  result: EstimativaResult;
-  createdAt: string;
-};
-
-type ProjectReport = {
-  preco: number;
-  comentario: string;
-  input: EstimativaInput;
-  modeloVersao: string;
-  criadoEm: string;
 };
 
 const HERO_IMAGE = "/images/flui-hero.webp";
@@ -148,10 +152,6 @@ const formatDate = (value: string) =>
     .format(new Date(value))
     .replace(" de ", " ");
 
-function isValidEmail(value: string) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
-}
-
 // Projetos salvos pelo motor antigo têm outro formato: descartar sem quebrar a tela.
 function isSavedProject(value: unknown): value is SavedProject {
   if (typeof value !== "object" || value === null) return false;
@@ -225,51 +225,112 @@ export default function Home() {
   const [waitlistError, setWaitlistError] = useState("");
   const [waitlistCount, setWaitlistCount] = useState(0);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [authMode, setAuthMode] = useState<"entrar" | "cadastrar" | "recuperar" | "nova-senha">("entrar");
+  const [profileName, setProfileName] = useState("");
   const [profileEmail, setProfileEmail] = useState("");
+  const [profilePassword, setProfilePassword] = useState("");
+  const [profileRole, setProfileRole] = useState<Papel>("contratante");
+  const [profileConsent, setProfileConsent] = useState(false);
   const [profileTitle, setProfileTitle] = useState("Meu projeto");
   const [profileError, setProfileError] = useState("");
-  const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [profileNotice, setProfileNotice] = useState("");
+  const [profileBusy, setProfileBusy] = useState(false);
+  const [authUser, setAuthUser] = useState<{ id: string; email: string } | null>(null);
   const [projects, setProjects] = useState<SavedProject[]>([]);
-  const [projectsLoaded, setProjectsLoaded] = useState(false);
+  const [reports, setReports] = useState<SavedReport[]>([]);
+  const [dashboardLoading, setDashboardLoading] = useState(false);
   const [pendingSave, setPendingSave] = useState(false);
+  const [pendingReport, setPendingReport] = useState(false);
+  const [waitlistConsent, setWaitlistConsent] = useState(false);
+  const [waitlistBusy, setWaitlistBusy] = useState(false);
+  const [reportBusy, setReportBusy] = useState(false);
+  const [deleteConfirm, setDeleteConfirm] = useState(false);
+  const userEmail = authUser?.email ?? null;
   const [detailProject, setDetailProject] = useState<SavedProject | null>(null);
   const [reportPrice, setReportPrice] = useState("");
   const [reportComment, setReportComment] = useState("");
   const [stepError, setStepError] = useState("");
 
+  // Sessão real (Supabase Auth). Sem configuração, a calculadora segue livre
+  // e as áreas de conta mostram o aviso honesto.
   useEffect(() => {
-    const storedUser = window.localStorage.getItem("flui-user-email");
-    const storedProjects = window.localStorage.getItem("flui-projects");
-    if (storedUser) setUserEmail(storedUser);
-    if (storedProjects) {
-      try {
-        const parsed: unknown = JSON.parse(storedProjects);
-        setProjects(Array.isArray(parsed) ? parsed.filter(isSavedProject) : []);
-      } catch {
-        window.localStorage.removeItem("flui-projects");
+    if (!supabase) return;
+    let cancelled = false;
+    supabase.auth.getSession().then(({ data }) => {
+      if (cancelled) return;
+      const user = data.session?.user;
+      setAuthUser(user ? { id: user.id, email: user.email ?? "" } : null);
+    });
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+      const user = session?.user;
+      setAuthUser(user ? { id: user.id, email: user.email ?? "" } : null);
+      if (event === "PASSWORD_RECOVERY") {
+        setAuthMode("nova-senha");
+        setProfileError("");
+        setProfileNotice("");
+        setProfileOpen(true);
       }
-    }
-    setProjectsLoaded(true);
+    });
+    return () => {
+      cancelled = true;
+      listener.subscription.unsubscribe();
+    };
   }, []);
 
+  // Dashboard: projetos e relatos do servidor + migração única do que estava
+  // salvo neste dispositivo (fase do perfil local), sem duplicar depois.
   useEffect(() => {
-    if (userEmail) window.localStorage.setItem("flui-user-email", userEmail);
-    else window.localStorage.removeItem("flui-user-email");
-  }, [userEmail]);
-
-  useEffect(() => {
-    if (projectsLoaded) window.localStorage.setItem("flui-projects", JSON.stringify(projects));
-  }, [projects, projectsLoaded]);
-
-  // Contagem real da waitlist; se a API não responder, mantém 00 sem erro visível.
-  useEffect(() => {
+    if (!authUser || !supabase) {
+      setProjects([]);
+      setReports([]);
+      return;
+    }
     let cancelled = false;
-    fetch("/api/waitlist/count")
-      .then((response) => (response.ok ? response.json() : null))
-      .then((data: { count?: unknown } | null) => {
-        if (!cancelled && typeof data?.count === "number") setWaitlistCount(data.count);
-      })
-      .catch(() => undefined);
+    setDashboardLoading(true);
+    (async () => {
+      try {
+        const marker = window.localStorage.getItem("flui-migrated-user");
+        const stored = window.localStorage.getItem("flui-projects");
+        if (stored && marker !== authUser.id) {
+          try {
+            const parsed: unknown = JSON.parse(stored);
+            const locais = Array.isArray(parsed) ? parsed.filter(isSavedProject) : [];
+            if (locais.length > 0) {
+              await migrarProjetosLocais(authUser.id, locais);
+              toast.success("Seus projetos deste dispositivo foram migrados para a sua conta.");
+            }
+            window.localStorage.setItem("flui-migrated-user", authUser.id);
+            window.localStorage.removeItem("flui-projects");
+            window.localStorage.removeItem("flui-user-email");
+          } catch {
+            // Se a migração falhar, mantém o local para tentar na próxima entrada.
+          }
+        }
+        const [projetos, relatos] = await Promise.all([listarProjetos(), listarRelatos()]);
+        if (!cancelled) {
+          setProjects(projetos);
+          setReports(relatos);
+        }
+      } catch {
+        if (!cancelled) toast.error("Não foi possível carregar seus projetos agora.");
+      } finally {
+        if (!cancelled) setDashboardLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [authUser]);
+
+  // Contagem pública da waitlist (só o número, via função no banco).
+  useEffect(() => {
+    if (!supabase) return;
+    let cancelled = false;
+    supabase
+      .rpc("waitlist_count")
+      .then(({ data }) => {
+        if (!cancelled && typeof data === "number") setWaitlistCount(data);
+      });
     return () => {
       cancelled = true;
     };
@@ -436,109 +497,251 @@ export default function Home() {
     finishCalculation(null);
   };
 
-  const saveProject = (title = "Meu projeto") => {
-    if (!result || !lastInput) return;
-    const project: SavedProject = {
-      id: `${Date.now()}`,
-      title: title.trim() || "Meu projeto",
-      answers: lastInput,
-      result,
-      createdAt: new Date().toISOString(),
-    };
-    setProjects((current) => [project, ...current]);
-    setPendingSave(false);
-    toast.success("Estimativa salva nos seus projetos neste dispositivo.");
+  const saveProject = async (title = "Meu projeto") => {
+    if (!result || !lastInput || !authUser) return;
+    try {
+      const saved = await salvarProjeto(authUser.id, title, lastInput, result);
+      setProjects((current) => [saved, ...current]);
+      setPendingSave(false);
+      toast.success("Estimativa salva na sua conta. Você a encontra em qualquer dispositivo.");
+    } catch {
+      toast.error("Não foi possível salvar agora. Tente novamente em instantes.");
+    }
   };
 
   const openSave = () => {
     if (!result) return;
-    if (userEmail) saveProject();
+    if (!supabaseConfigurado) {
+      toast(AVISO_SEM_SUPABASE);
+      return;
+    }
+    if (authUser) void saveProject(profileTitle);
     else {
       setPendingSave(true);
+      setAuthMode("cadastrar");
       setProfileError("");
+      setProfileNotice("");
       setProfileOpen(true);
     }
   };
 
-  const handleProfileSubmit = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!isValidEmail(profileEmail)) {
-      setProfileError("Digite um e-mail válido para continuar.");
-      return;
-    }
-    setUserEmail(profileEmail.trim().toLowerCase());
-    setProfileOpen(false);
-    setProfileError("");
-    if (pendingSave) window.setTimeout(() => saveProject(profileTitle), 20);
-    else toast.success("Perfil local criado neste dispositivo.");
-  };
-
-  const openProfile = () => {
+  const openProfile = (mode: "entrar" | "cadastrar" = "entrar") => {
     setPendingSave(false);
+    setPendingReport(false);
+    setAuthMode(mode);
     setProfileError("");
+    setProfileNotice("");
     setProfileOpen(true);
     setMenuOpen(false);
   };
 
-  const logout = () => {
-    setUserEmail(null);
-    toast("Perfil local removido deste dispositivo. Os projetos salvos continuam aqui.");
+  const handleAuthSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!supabase) {
+      setProfileError(AVISO_SEM_SUPABASE);
+      return;
+    }
+    setProfileError("");
+    setProfileNotice("");
+    setProfileBusy(true);
+    try {
+      if (authMode === "recuperar") {
+        if (!isValidEmail(profileEmail)) {
+          setProfileError("Digite um e-mail válido para continuar.");
+          return;
+        }
+        const { error } = await supabase.auth.resetPasswordForEmail(
+          profileEmail.trim().toLowerCase(),
+          { redirectTo: window.location.origin },
+        );
+        if (error) throw error;
+        setProfileNotice(
+          "Se esse e-mail tiver conta, enviamos um link para você criar uma nova senha.",
+        );
+        return;
+      }
+      if (authMode === "nova-senha") {
+        if (profilePassword.length < 6) {
+          setProfileError("A senha precisa ter pelo menos 6 caracteres.");
+          return;
+        }
+        const { error } = await supabase.auth.updateUser({ password: profilePassword });
+        if (error) throw error;
+        setProfilePassword("");
+        setProfileOpen(false);
+        toast.success("Senha atualizada. Você já está na sua conta.");
+        return;
+      }
+      if (authMode === "cadastrar") {
+        const erro = validarCadastro({
+          email: profileEmail,
+          senha: profilePassword,
+          consentimento: profileConsent,
+        });
+        if (erro) {
+          setProfileError(erro);
+          return;
+        }
+        const consentimentoEm = new Date().toISOString();
+        const { data, error } = await supabase.auth.signUp({
+          email: profileEmail.trim().toLowerCase(),
+          password: profilePassword,
+          options: {
+            emailRedirectTo: window.location.origin,
+            data: {
+              nome: profileName.trim(),
+              papel: profileRole,
+              consentimento_em: consentimentoEm,
+            },
+          },
+        });
+        if (error) throw error;
+        setProfilePassword("");
+        if (data.session && data.user) {
+          await garantirProfile(data.user.id, {
+            nome: profileName,
+            papel: profileRole,
+            consentimentoEm,
+          }).catch(() => undefined);
+          setProfileOpen(false);
+          toast.success("Conta criada. Bem-vindo à FLUI.");
+          if (pendingSave) window.setTimeout(() => void saveProject(profileTitle), 50);
+          if (pendingReport) {
+            setPendingReport(false);
+            setReportOpen(true);
+            toast("Agora é só enviar seu relato — ele fica privado, só você e a FLUI veem.");
+          }
+        } else {
+          setProfileNotice(
+            "Conta criada. Enviamos um e-mail de confirmação — clique no link e depois entre aqui. Se não chegar em alguns minutos, olhe a caixa de spam.",
+          );
+          setAuthMode("entrar");
+        }
+        return;
+      }
+      // entrar
+      if (!isValidEmail(profileEmail) || !profilePassword) {
+        setProfileError("Digite seu e-mail e sua senha para continuar.");
+        return;
+      }
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: profileEmail.trim().toLowerCase(),
+        password: profilePassword,
+      });
+      if (error) throw error;
+      setProfilePassword("");
+      setProfileOpen(false);
+      toast.success("Você entrou na sua conta FLUI.");
+      if (pendingSave && data.user) window.setTimeout(() => void saveProject(profileTitle), 50);
+      if (pendingReport) {
+        setPendingReport(false);
+        setReportOpen(true);
+        toast("Agora é só enviar seu relato — ele fica privado, só você e a FLUI veem.");
+      }
+    } catch (error) {
+      setProfileError(mensagemErroAuth(error as { message?: string }));
+    } finally {
+      setProfileBusy(false);
+    }
+  };
+
+  const logout = async () => {
+    await supabase?.auth.signOut();
+    setProjects([]);
+    setReports([]);
+    setDeleteConfirm(false);
+    toast("Você saiu da sua conta. Seus projetos continuam salvos nela.");
+  };
+
+  const handleDeleteData = async () => {
+    if (!authUser) return;
+    if (!deleteConfirm) {
+      setDeleteConfirm(true);
+      return;
+    }
+    try {
+      await apagarMeusDados(authUser.id);
+      setProjects([]);
+      setReports([]);
+      setDeleteConfirm(false);
+      toast.success(
+        "Seus projetos, relatos e perfil foram apagados e a sessão foi encerrada.",
+      );
+    } catch {
+      toast.error("Não foi possível apagar agora. Tente novamente em instantes.");
+    }
   };
 
   const handleWaitlistSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!isValidEmail(waitlistEmail)) {
-      setWaitlistError("Digite um e-mail válido.");
+    const erro = validarWaitlist({ email: waitlistEmail, consentimento: waitlistConsent });
+    if (erro) {
+      setWaitlistError(erro);
+      return;
+    }
+    if (!supabaseConfigurado) {
+      setWaitlistError(AVISO_SEM_SUPABASE);
       return;
     }
     setWaitlistError("");
+    setWaitlistBusy(true);
     try {
-      const response = await fetch("/api/waitlist", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: waitlistEmail.trim().toLowerCase(), role: waitlistRole }),
-      });
-      if (!response.ok) {
-        const data = (await response.json().catch(() => null)) as { error?: string } | null;
-        setWaitlistError(data?.error || "Não foi possível concluir o cadastro. Tente novamente.");
-        return;
-      }
-      const data = (await response.json().catch(() => null)) as { count?: unknown } | null;
-      if (typeof data?.count === "number") setWaitlistCount(data.count);
-      window.localStorage.setItem("flui-waitlist-email", waitlistEmail.trim().toLowerCase());
+      const resultado = await entrarWaitlist(waitlistEmail, waitlistRole);
+      if (resultado === "ok") setWaitlistCount((current) => current + 1);
       setWaitlistSent(true);
+      if (resultado === "duplicado")
+        toast("Esse e-mail já estava na lista — você continua nela.");
     } catch {
-      setWaitlistError("Não foi possível conectar ao servidor. Tente novamente em instantes.");
+      setWaitlistError("Não foi possível concluir o cadastro. Tente novamente em instantes.");
+    } finally {
+      setWaitlistBusy(false);
     }
   };
 
-  const handleReportSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleReportSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const preco = Number(reportPrice);
     if (!result || !lastInput || !Number.isFinite(preco) || preco <= 0) return;
-    const report: ProjectReport = {
-      preco,
-      comentario: reportComment.trim(),
-      input: lastInput,
-      modeloVersao: result.modeloVersao,
-      criadoEm: new Date().toISOString(),
-    };
-    try {
-      const stored = window.localStorage.getItem("flui-reports");
-      const parsed: unknown = stored ? JSON.parse(stored) : [];
-      const reports = Array.isArray(parsed) ? parsed : [];
-      window.localStorage.setItem("flui-reports", JSON.stringify([...reports, report]));
-    } catch {
-      window.localStorage.setItem("flui-reports", JSON.stringify([report]));
+    if (!supabaseConfigurado) {
+      toast(AVISO_SEM_SUPABASE);
+      return;
     }
-    setReportSent(true);
-    toast.success("Relato salvo neste dispositivo. Obrigado por contribuir com a FLUI.");
+    if (!authUser) {
+      setPendingReport(true);
+      setAuthMode("cadastrar");
+      setProfileError("");
+      setProfileNotice("");
+      setProfileOpen(true);
+      toast("Entre ou crie sua conta para enviar o relato — ele fica privado.");
+      return;
+    }
+    setReportBusy(true);
+    try {
+      const saved = await enviarRelato(authUser.id, {
+        precoReal: preco,
+        comentario: reportComment,
+        answers: lastInput,
+        result,
+      });
+      setReports((current) => [saved, ...current]);
+      setReportSent(true);
+      toast.success("Relato enviado. Só você e a FLUI veem — obrigado por calibrar o motor.");
+    } catch {
+      toast.error("Não foi possível enviar o relato agora. Tente novamente em instantes.");
+    } finally {
+      setReportBusy(false);
+    }
   };
 
-  const deleteProject = (id: string) => {
-    setProjects((current) => current.filter((project) => project.id !== id));
-    setDetailProject(null);
-    toast("Projeto removido.");
+  const deleteProject = async (id: string) => {
+    try {
+      await excluirProjeto(id);
+      setProjects((current) => current.filter((project) => project.id !== id));
+      setDetailProject(null);
+      toast("Projeto removido da sua conta.");
+    } catch {
+      toast.error("Não foi possível excluir agora. Tente novamente em instantes.");
+    }
   };
 
   const openSavedResult = (project: SavedProject) => {
@@ -587,13 +790,13 @@ export default function Home() {
               <button onClick={() => scrollTo("top")}><span>01</span>Início<ArrowUpRight size={18} /></button>
               <button onClick={() => scrollTo("calculadora")}><span>02</span>Calculadora<ArrowUpRight size={18} /></button>
               <button onClick={() => scrollTo("waitlist")}><span>03</span>Lista de espera<ArrowUpRight size={18} /></button>
-              <button onClick={() => scrollTo("projetos")}><span>04</span>Projetos salvos<ArrowUpRight size={18} /></button>
+              <button onClick={() => scrollTo("projetos")}><span>04</span>Minha conta<ArrowUpRight size={18} /></button>
             </nav>
             <div className="menu-account">
-              {userEmail ? (
-                <><div className="account-line"><CircleUserRound size={19} /><div><span>Perfil local neste dispositivo</span><strong>{userEmail}</strong></div></div><button className="text-button" onClick={logout}><LogOut size={16} />Remover perfil</button></>
+              {authUser ? (
+                <><div className="account-line"><CircleUserRound size={19} /><div><span>Sua conta FLUI</span><strong>{userEmail}</strong></div></div><div className="account-actions"><button className="small-blue-button" onClick={() => scrollTo("projetos")}>Minha conta</button><button className="text-button" onClick={() => void logout()}><LogOut size={16} />Sair</button></div></>
               ) : (
-                <><p>Salve estimativas neste dispositivo e consulte seus projetos depois. O login de verdade chega numa próxima fase.</p><div className="account-actions"><button className="small-blue-button" onClick={openProfile}>Criar perfil local</button></div></>
+                <><p>Calcule sem conta. Entre para salvar projetos, ver de qualquer dispositivo e relatar preços reais.</p><div className="account-actions"><button className="small-blue-button" onClick={() => openProfile("cadastrar")}>Criar conta</button><button className="text-button" onClick={() => openProfile("entrar")}>Entrar</button></div></>
               )}
             </div>
           </aside>
@@ -777,26 +980,82 @@ export default function Home() {
         <div className="transparency-note"><Info size={18} /><p>Estimativa beta: os parâmetros ainda estão sendo calibrados com projetos reais. Use como referência para negociar, não como preço fixo de mercado.</p></div>
 
         <div className="result-cta"><div><p className="kicker">PRÓXIMO MOVIMENTO</p><h3>Quer transformar<br />essa estimativa em um projeto?</h3><p>Entre na lista de espera e seja avisado quando a FLUI abrir para contratar nessa faixa.</p></div><button className="primary-button" onClick={() => scrollTo("waitlist")}>Entrar na lista de espera <ArrowUpRight size={18} /></button></div>
-        <div className="feedback-block"><div><p className="kicker">CONTRIBUA COM A CALIBRAÇÃO</p><h3>Você já executou<br />um projeto parecido?</h3><p>Relate quanto foi cobrado ou pago. Nesta fase, o relato fica salvo neste dispositivo e ajudará a calibrar a estimativa beta.</p></div>{reportSent ? <div className="feedback-success"><Check size={20} /><strong>Relato salvo neste dispositivo.</strong><span>Obrigado por ajudar a deixar o mercado mais claro.</span></div> : <button className="line-button" onClick={() => setReportOpen((current) => !current)}>Relatar projeto <ArrowRight size={17} /></button>}</div>
-        {reportOpen && !reportSent && <form className="feedback-form" onSubmit={handleReportSubmit}><label>Valor cobrado/pago<input required type="number" min="1" placeholder="R$" value={reportPrice} onChange={(event) => setReportPrice(event.target.value)} /></label><label>Observação <span className="optional">opcional</span><textarea rows={2} placeholder="O que mais influenciou esse projeto?" value={reportComment} onChange={(event) => setReportComment(event.target.value)} /></label><button className="small-blue-button" type="submit">Salvar relato neste dispositivo <ArrowRight size={16} /></button></form>}
+        <div className="feedback-block"><div><p className="kicker">CONTRIBUA COM A CALIBRAÇÃO</p><h3>Você já executou<br />um projeto parecido?</h3><p>Relate quanto foi cobrado ou pago. O relato é privado — só você e a FLUI veem — e ajuda a calibrar a estimativa beta com projetos reais.</p></div>{reportSent ? <div className="feedback-success"><Check size={20} /><strong>Relato enviado para a FLUI.</strong><span>Obrigado por ajudar a deixar o mercado mais claro.</span></div> : <button className="line-button" onClick={() => setReportOpen((current) => !current)}>Relatar projeto <ArrowRight size={17} /></button>}</div>
+        {reportOpen && !reportSent && <form className="feedback-form" onSubmit={handleReportSubmit}><label>Valor cobrado/pago<input required type="number" min="1" placeholder="R$" value={reportPrice} onChange={(event) => setReportPrice(event.target.value)} /></label><label>Observação <span className="optional">opcional</span><textarea rows={2} placeholder="O que mais influenciou esse projeto?" value={reportComment} onChange={(event) => setReportComment(event.target.value)} /></label><button className="small-blue-button" type="submit" disabled={reportBusy}>{reportBusy ? "Enviando…" : authUser ? "Enviar relato privado" : "Entrar e enviar relato"} <ArrowRight size={16} /></button></form>}
       </section>}
 
       <section id="waitlist" className="waitlist-section section-pad">
         <div className="section-index section-index-light"><span>05</span><span>LISTA DE ESPERA</span></div>
-        <div className="waitlist-layout"><div className="waitlist-copy"><p className="kicker">A PRÓXIMA FLUI</p><h2>Lista de espera<br /><em>da FLUI.</em></h2><p className="waitlist-lede">Em breve, o marketplace completo. Match entre quem contrata e quem entrega, com preço transparente desde o primeiro contato.</p><div className="waitlist-count"><strong>{waitlistCount.toString().padStart(2, "0")}</strong><span>NA LISTA</span></div><div className="waitlist-progress"><div className="waitlist-progress-fill" style={{ width: `${Math.min(100, Math.max(3, (waitlistCount / 1000) * 100))}%` }} /><div className="waitlist-milestones"><span><i className="yellow-dot" />100 <small>Confirmamos que existe demanda</small></span><span><i className="green-dot" />500 <small>FLUI abre em beta para esse grupo</small></span><span><i className="blue-dot" />1000 <small>Lançamento completo</small></span></div></div></div><div className="waitlist-card"><div className="waitlist-card-top"><span>ENTRAR NA LISTA</span><span>FLUI / 2026</span></div><h3>De que lado<br />você está?</h3><div className="role-toggle"><button className={waitlistRole === "contratante" ? "active" : ""} onClick={() => setWaitlistRole("contratante")} type="button">Contratante</button><button className={waitlistRole === "prestador" ? "active" : ""} onClick={() => setWaitlistRole("prestador")} type="button">Prestador</button></div>{waitlistSent ? <div className="waitlist-success"><Check size={24} /><strong>Você está na lista.</strong><span>Quando a próxima etapa abrir, avisaremos por e-mail.</span></div> : <form onSubmit={handleWaitlistSubmit}><label htmlFor="waitlist-email">Seu melhor e-mail</label><div className="email-field"><Mail size={17} /><input id="waitlist-email" type="email" placeholder="seu@email.com" value={waitlistEmail} onChange={(event) => setWaitlistEmail(event.target.value)} /></div>{waitlistError && <p className="form-error">{waitlistError}</p>}<button className="primary-button full-button" type="submit">Entrar <ArrowRight size={18} /></button></form>}<p className="card-footnote"><span className="yellow-dot" />Sem spam. Só notícias sobre a próxima FLUI.</p></div></div>
+        <div className="waitlist-layout"><div className="waitlist-copy"><p className="kicker">A PRÓXIMA FLUI</p><h2>Lista de espera<br /><em>da FLUI.</em></h2><p className="waitlist-lede">Em breve, o marketplace completo. Match entre quem contrata e quem entrega, com preço transparente desde o primeiro contato.</p><div className="waitlist-count"><strong>{waitlistCount.toString().padStart(2, "0")}</strong><span>NA LISTA</span></div><div className="waitlist-progress"><div className="waitlist-progress-fill" style={{ width: `${Math.min(100, Math.max(3, (waitlistCount / 1000) * 100))}%` }} /><div className="waitlist-milestones"><span><i className="yellow-dot" />100 <small>Confirmamos que existe demanda</small></span><span><i className="green-dot" />500 <small>FLUI abre em beta para esse grupo</small></span><span><i className="blue-dot" />1000 <small>Lançamento completo</small></span></div></div></div><div className="waitlist-card"><div className="waitlist-card-top"><span>ENTRAR NA LISTA</span><span>FLUI / 2026</span></div><h3>De que lado<br />você está?</h3><div className="role-toggle"><button className={waitlistRole === "contratante" ? "active" : ""} onClick={() => setWaitlistRole("contratante")} type="button">Contratante</button><button className={waitlistRole === "prestador" ? "active" : ""} onClick={() => setWaitlistRole("prestador")} type="button">Prestador</button></div>{waitlistSent ? <div className="waitlist-success"><Check size={24} /><strong>Você está na lista.</strong><span>Quando a próxima etapa abrir, avisaremos por e-mail.</span></div> : <form onSubmit={handleWaitlistSubmit}><label htmlFor="waitlist-email">Seu melhor e-mail</label><div className="email-field"><Mail size={17} /><input id="waitlist-email" type="email" placeholder="seu@email.com" value={waitlistEmail} onChange={(event) => setWaitlistEmail(event.target.value)} /></div><label className="waitlist-consent"><input type="checkbox" checked={waitlistConsent} onChange={(event) => setWaitlistConsent(event.target.checked)} /><span>Aceito que a FLUI guarde meu e-mail para avisar sobre o lançamento, conforme a <Link href="/privacidade">Política de Privacidade</Link>.</span></label>{waitlistError && <p className="form-error">{waitlistError}</p>}<button className="primary-button full-button" type="submit" disabled={waitlistBusy}>{waitlistBusy ? "Entrando…" : "Entrar"} <ArrowRight size={18} /></button></form>}<p className="card-footnote"><span className="yellow-dot" />Sem spam. Só notícias sobre a próxima FLUI.</p></div></div>
       </section>
 
       <section id="projetos" className="projects-section section-pad">
-        <div className="section-index"><span>06</span><span>PERFIL LOCAL</span></div>
-        <div className="projects-header"><div><p className="kicker">SEU ARQUIVO DE ESTIMATIVAS</p><h2>Projetos<br /><em>feitos.</em></h2></div><div className="projects-header-right">{userEmail ? <><div className="project-count"><strong>{projects.length.toString().padStart(2, "0")}</strong><span>projetos<br />calculados</span></div><button className="primary-button" onClick={resetCalculator}><FilePlus2 size={17} />Novo projeto</button></> : <button className="line-button" onClick={openProfile}><CircleUserRound size={17} />Criar perfil local</button>}</div></div>
-        {userEmail && projects.length > 0 ? <div className="projects-grid">{projects.map((project, index) => <article className="project-card" key={project.id}><div className="project-card-top"><span>{(index + 1).toString().padStart(2, "0")}</span><span>{formatDate(project.createdAt)}</span></div><h3>{project.title}</h3><p className="project-duration">{project.answers.duracaoMinutos} MIN · YOUTUBE · ≈ {formatHours(project.result.horas.central)}</p><dl><div><dt>Material</dt><dd>{materialLabels[project.answers.material]}</dd></div><div><dt>Roteiro</dt><dd>{roteiroLabels[project.answers.roteiro]}</dd></div><div><dt>Motion</dt><dd>{motionLabels[project.answers.motion]}</dd></div><div><dt>Cliente</dt><dd>{clienteLabels[project.answers.cliente]}</dd></div></dl><div className="project-card-bottom"><div><span>Economia</span><strong>{formatCurrency(project.result.precos.economia)}</strong></div><div><span>Equilíbrio</span><strong>{formatCurrency(project.result.precos.equilibrio)}</strong></div><div><span>Experiência</span><strong>{formatCurrency(project.result.precos.experiencia)}</strong></div></div><button className="project-more" onClick={() => setDetailProject(project)}>Ver mais <ArrowUpRight size={16} /></button></article>)}</div> : <div className="projects-empty"><div className="empty-number">00</div><div><h3>{userEmail ? "Seu arquivo começa aqui." : "Um lugar para guardar clareza."}</h3><p>{userEmail ? "Depois de calcular, salve uma estimativa para consultar o escopo e a faixa novamente. Tudo fica neste dispositivo." : "Crie um perfil local neste dispositivo para salvar estimativas — sem senha e sem conta de verdade por enquanto; o login real chega numa próxima fase."}</p><button className="line-button" onClick={userEmail ? resetCalculator : openProfile}>{userEmail ? "Calcular primeiro projeto" : "Criar perfil local"}<ArrowRight size={17} /></button></div></div>}
+        <div className="section-index"><span>06</span><span>MINHA CONTA</span></div>
+        <div className="projects-header"><div><p className="kicker">SEU ARQUIVO DE ESTIMATIVAS</p><h2>Projetos<br /><em>feitos.</em></h2></div><div className="projects-header-right">{authUser ? <><div className="project-count"><strong>{projects.length.toString().padStart(2, "0")}</strong><span>projetos<br />calculados</span></div><button className="primary-button" onClick={resetCalculator}><FilePlus2 size={17} />Novo projeto</button></> : <><button className="line-button" onClick={() => openProfile("entrar")}><CircleUserRound size={17} />Entrar</button><button className="primary-button" onClick={() => openProfile("cadastrar")}>Criar conta</button></>}</div></div>
+        {!supabaseConfigurado && <div className="transparency-note"><Info size={18} /><p>{AVISO_SEM_SUPABASE}</p></div>}
+        {authUser && projects.length > 0 ? <div className="projects-grid">{projects.map((project, index) => <article className="project-card" key={project.id}><div className="project-card-top"><span>{(index + 1).toString().padStart(2, "0")}</span><span>{formatDate(project.createdAt)}</span></div><h3>{project.title}</h3><p className="project-duration">{project.answers.duracaoMinutos} MIN · YOUTUBE · ≈ {formatHours(project.result.horas.central)}</p><dl><div><dt>Material</dt><dd>{materialLabels[project.answers.material]}</dd></div><div><dt>Roteiro</dt><dd>{roteiroLabels[project.answers.roteiro]}</dd></div><div><dt>Motion</dt><dd>{motionLabels[project.answers.motion]}</dd></div><div><dt>Cliente</dt><dd>{clienteLabels[project.answers.cliente]}</dd></div></dl><div className="project-card-bottom"><div><span>Economia</span><strong>{formatCurrency(project.result.precos.economia)}</strong></div><div><span>Equilíbrio</span><strong>{formatCurrency(project.result.precos.equilibrio)}</strong></div><div><span>Experiência</span><strong>{formatCurrency(project.result.precos.experiencia)}</strong></div></div><button className="project-more" onClick={() => setDetailProject(project)}>Ver mais <ArrowUpRight size={16} /></button></article>)}</div> : <div className="projects-empty"><div className="empty-number">00</div><div><h3>{authUser ? "Seu arquivo começa aqui." : "Um lugar para guardar clareza."}</h3><p>{authUser ? (dashboardLoading ? "Carregando seus projetos…" : "Depois de calcular, salve uma estimativa para consultar o escopo e a faixa novamente — de qualquer dispositivo, com a sua conta.") : "A calculadora é livre, sem conta. Crie sua conta FLUI para salvar estimativas, ver seus projetos de qualquer dispositivo e relatar preços reais de forma privada."}</p><button className="line-button" onClick={authUser ? resetCalculator : () => openProfile("cadastrar")}>{authUser ? "Calcular primeiro projeto" : "Criar minha conta"}<ArrowRight size={17} /></button></div></div>}
+        {authUser && (
+          <div className="dashboard-reports">
+            <p className="kicker">RELATOS PRIVADOS</p>
+            <h3>Preços reais<br />que você relatou.</h3>
+            <p>Quase um fórum fechado: só você e a FLUI veem estes relatos. Eles calibram o motor sem expor ninguém.</p>
+            {reports.length > 0 ? (
+              <ul className="reports-list">
+                {reports.map((report) => (
+                  <li key={report.id}>
+                    <strong>{formatCurrency(report.precoReal)}</strong>
+                    <span>{formatDate(report.criadoEm)} · {report.modeloVersao}</span>
+                    {report.comentario && <p>{report.comentario}</p>}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p>Nenhum relato ainda. Depois de uma estimativa, use “Relatar projeto” para contar quanto um projeto parecido custou de verdade.</p>
+            )}
+            <div className="account-danger">
+              <button className="danger-button" onClick={() => void handleDeleteData()}>
+                <Trash2 size={16} />
+                {deleteConfirm ? "Confirmar: apagar meus dados" : "Apagar meus dados"}
+              </button>
+              <p>
+                Apaga seus projetos, relatos e perfil e encerra a sessão. A remoção definitiva da
+                conta de acesso é concluída pela FLUI no painel do provedor — detalhes na{" "}
+                <Link href="/privacidade">Política de Privacidade</Link>.
+              </p>
+            </div>
+          </div>
+        )}
       </section>
 
-      <footer className="site-footer"><div className="footer-brand"><span className="brand-symbol"><img src={LOGO_IMAGE} alt="" /></span></div><p>Clareza para o trabalho criativo.</p><div className="footer-meta"><span>PRICE ENGINE / MVP</span><span>© 2026 FLUI</span></div></footer>
+      <footer className="site-footer"><div className="footer-brand"><span className="brand-symbol"><img src={LOGO_IMAGE} alt="" /></span></div><p>Clareza para o trabalho criativo.</p><div className="footer-meta"><Link href="/privacidade">Privacidade</Link><span>PRICE ENGINE / MVP</span><span>© 2026 FLUI</span></div></footer>
 
       {howItWorksOpen && <div className="modal-layer" role="dialog" aria-modal="true" aria-label="Como a estimativa funciona"><button className="modal-scrim" onClick={() => setHowItWorksOpen(false)} aria-label="Fechar explicação" /><div className="info-modal"><div className="modal-top"><span>GUIA RÁPIDO</span><button className="icon-button" onClick={() => setHowItWorksOpen(false)} aria-label="Fechar"><X size={19} /></button></div><h3>Esforço primeiro,<br />preço depois.</h3><div className="guide-list"><div><span>01</span><strong>Horas por etapa</strong><p>Organização, seleção, montagem, áudio, motion e o resto: cada resposta muda as horas da sua etapa, sem multiplicar o projeto inteiro.</p></div><div><span>02</span><strong>Três posicionamentos</strong><p>As mesmas horas valem Economia, Equilíbrio ou Experiência conforme a experiência de quem edita. O Equilíbrio é o preço de referência.</p></div><div><span>03</span><strong>Estimativa beta</strong><p>Os parâmetros ainda estão sendo calibrados com projetos reais — por isso mostramos confiança, faixa de horas e o breakdown completo.</p></div></div><button className="small-blue-button" onClick={() => setHowItWorksOpen(false)}>Entendi <Check size={16} /></button></div></div>}
 
-      {profileOpen && <div className="modal-layer" role="dialog" aria-modal="true" aria-label="Perfil local FLUI"><button className="modal-scrim" onClick={() => setProfileOpen(false)} aria-label="Fechar janela" /><div className="auth-modal"><div className="modal-top"><span>FLUI / PERFIL LOCAL</span><button className="icon-button" onClick={() => setProfileOpen(false)} aria-label="Fechar"><X size={19} /></button></div><div className="auth-mark"><img src={LOGO_IMAGE} alt="" /></div><h3>{pendingSave ? "Salve essa estimativa." : "Seu espaço neste dispositivo."}</h3><p>Por enquanto é só um perfil local neste dispositivo — sem senha e sem autenticação. O login de verdade chega numa próxima fase.</p><form onSubmit={handleProfileSubmit}><label htmlFor="profile-email">E-mail<input id="profile-email" autoFocus type="email" placeholder="seu@email.com" value={profileEmail} onChange={(event) => setProfileEmail(event.target.value)} /></label>{pendingSave && <label htmlFor="profile-title">Nome do projeto<input id="profile-title" type="text" value={profileTitle} onChange={(event) => setProfileTitle(event.target.value)} /></label>}{profileError && <p className="form-error">{profileError}</p>}<button className="primary-button full-button" type="submit">{pendingSave ? "Salvar estimativa" : "Criar perfil local"}<ArrowRight size={18} /></button></form><p className="modal-footnote">Seus projetos ficam salvos neste dispositivo.</p></div></div>}
+      {profileOpen && <div className="modal-layer" role="dialog" aria-modal="true" aria-label="Conta FLUI"><button className="modal-scrim" onClick={() => setProfileOpen(false)} aria-label="Fechar janela" /><div className="auth-modal"><div className="modal-top"><span>FLUI / CONTA</span><button className="icon-button" onClick={() => setProfileOpen(false)} aria-label="Fechar"><X size={19} /></button></div><div className="auth-mark"><img src={LOGO_IMAGE} alt="" /></div>
+        <h3>{authMode === "cadastrar" ? (pendingSave ? "Salve essa estimativa." : "Crie sua conta.") : authMode === "recuperar" ? "Recuperar senha." : authMode === "nova-senha" ? "Nova senha." : "Bem-vindo de volta."}</h3>
+        <p>{!supabaseConfigurado ? AVISO_SEM_SUPABASE : authMode === "cadastrar" ? "Conta de verdade: seus projetos e relatos ficam salvos e você acessa de qualquer dispositivo. A calculadora continua livre, sem conta." : authMode === "recuperar" ? "Digite seu e-mail e enviamos um link para criar uma nova senha." : authMode === "nova-senha" ? "Escolha uma nova senha para a sua conta FLUI." : "Entre para ver seus projetos salvos e seus relatos privados."}</p>
+        <form onSubmit={handleAuthSubmit}>
+          {authMode === "cadastrar" && <label htmlFor="profile-name">Nome <span className="optional">opcional</span><input id="profile-name" type="text" placeholder="Como podemos te chamar?" value={profileName} onChange={(event) => setProfileName(event.target.value)} /></label>}
+          {authMode !== "nova-senha" && <label htmlFor="profile-email">E-mail<input id="profile-email" autoFocus type="email" placeholder="seu@email.com" value={profileEmail} onChange={(event) => setProfileEmail(event.target.value)} /></label>}
+          {authMode !== "recuperar" && <label htmlFor="profile-password">{authMode === "nova-senha" ? "Nova senha" : "Senha"}<input id="profile-password" type="password" autoComplete={authMode === "cadastrar" || authMode === "nova-senha" ? "new-password" : "current-password"} placeholder="••••••••" value={profilePassword} onChange={(event) => setProfilePassword(event.target.value)} /></label>}
+          {authMode === "cadastrar" && <>
+            <div>
+              <p className="question-subtitle">De que lado você está?</p>
+              <div className="role-toggle"><button className={profileRole === "contratante" ? "active" : ""} onClick={() => setProfileRole("contratante")} type="button">Contratante</button><button className={profileRole === "prestador" ? "active" : ""} onClick={() => setProfileRole("prestador")} type="button">Prestador</button></div>
+            </div>
+            {pendingSave && <label htmlFor="profile-title">Nome do projeto<input id="profile-title" type="text" value={profileTitle} onChange={(event) => setProfileTitle(event.target.value)} /></label>}
+            <label className="consent-line"><input type="checkbox" checked={profileConsent} onChange={(event) => setProfileConsent(event.target.checked)} /><span>Aceito que a FLUI guarde meus dados para manter minha conta, projetos e relatos, conforme a <Link href="/privacidade">Política de Privacidade</Link>.</span></label>
+          </>}
+          {profileError && <p className="form-error" role="alert">{profileError}</p>}
+          {profileNotice && <p className="form-success" role="status">{profileNotice}</p>}
+          <button className="primary-button full-button" type="submit" disabled={profileBusy || !supabaseConfigurado}>{profileBusy ? "Aguarde…" : authMode === "cadastrar" ? (pendingSave ? "Criar conta e salvar" : "Criar conta") : authMode === "recuperar" ? "Enviar link de recuperação" : authMode === "nova-senha" ? "Salvar nova senha" : "Entrar"}<ArrowRight size={18} /></button>
+        </form>
+        <div className="auth-switch-row">
+          {authMode === "entrar" && <><button className="text-button" type="button" onClick={() => { setAuthMode("cadastrar"); setProfileError(""); setProfileNotice(""); }}>Ainda não tem conta? Cadastre-se</button><button className="text-button" type="button" onClick={() => { setAuthMode("recuperar"); setProfileError(""); setProfileNotice(""); }}>Esqueci minha senha</button></>}
+          {(authMode === "cadastrar" || authMode === "recuperar") && <button className="text-button" type="button" onClick={() => { setAuthMode("entrar"); setProfileError(""); setProfileNotice(""); }}>Já tem conta? Entrar</button>}
+        </div>
+        <p className="modal-footnote">Seus projetos e relatos são privados: só você e a FLUI veem.</p>
+      </div></div>}
 
       {detailProject && <div className="modal-layer" role="dialog" aria-modal="true" aria-label="Detalhe do projeto"><button className="modal-scrim" onClick={() => setDetailProject(null)} aria-label="Fechar detalhe" /><div className="detail-modal"><div className="modal-top"><span>PROJETO / {formatDate(detailProject.createdAt)}</span><button className="icon-button" onClick={() => setDetailProject(null)} aria-label="Fechar"><X size={19} /></button></div><h3>{detailProject.title}</h3><p className="detail-subtitle">YouTube · {detailProject.answers.duracaoMinutos} minutos · estimativa beta</p><div className="detail-columns"><div><span className="kicker">CONFIGURAÇÃO</span><dl className="detail-list">
         <div><dt>Duração final</dt><dd>{detailProject.answers.duracaoMinutos} minutos</dd></div>
@@ -818,7 +1077,7 @@ export default function Home() {
         <small>≈ {formatHours(detailProject.result.horas.central)} de trabalho (entre {formatHours(detailProject.result.horas.min)} e {formatHours(detailProject.result.horas.max)}) · confiança {confiancaLabels[detailProject.result.confianca.nivel].toLowerCase()} · {detailProject.result.modeloVersao}</small>
         {detailProject.result.ajusteCliente.multiplicador !== 1 && <small>Inclui ajuste de cliente: {detailProject.result.ajusteCliente.rotulo}.</small>}
         {detailProject.result.urgencia && detailProject.result.urgencia.adicionalPercentual > 0 && <small>Inclui adicional de urgência de +{Math.round(detailProject.result.urgencia.adicionalPercentual * 100)}%.</small>}
-      </div></div></div><div className="detail-actions"><button className="line-button" onClick={() => openSavedResult(detailProject)}><RefreshCw size={16} />Ver resultado</button><button className="danger-button" onClick={() => deleteProject(detailProject.id)}><Trash2 size={16} />Excluir</button></div></div></div>}
+      </div></div></div><div className="detail-actions"><button className="line-button" onClick={() => openSavedResult(detailProject)}><RefreshCw size={16} />Ver resultado</button><button className="danger-button" onClick={() => void deleteProject(detailProject.id)}><Trash2 size={16} />Excluir</button></div></div></div>}
     </main>
   );
 }
