@@ -9,7 +9,7 @@ import { ArrowRight, ArrowUpRight, CircleUserRound, FilePlus2, Info, LogOut, Tra
 import { Link } from "wouter";
 import { AVISO_SEM_SUPABASE, supabaseConfigurado } from "@/lib/supabase";
 import type { PaginaFlui } from "@/lib/navegacao";
-import type { Profile, SavedProject, SavedReport } from "@/lib/flui-data";
+import { previasRecentes, type Profile, type SavedProject, type SavedReport } from "@/lib/flui-data";
 import {
   clienteLabels,
   formatCurrency,
@@ -40,6 +40,71 @@ const papelLabels: Record<string, string> = {
   contratante: "Contratante",
   prestador: "Prestador",
 };
+
+// Card em formato de pasta da página /conta (pedido do Paulo, 2026-12-17):
+// ocupa o espaço em branco ao lado dos dados, com quantidade e prévia dos
+// itens recentes. Pasta desenhada em CSS com a identidade FLUI — aba,
+// corpo e "papéis" de prévia — sem copiar a imagem de referência.
+type FolderPreview = { id: string; titulo: string; detalhe: string };
+
+function FolderCard({
+  href,
+  variante,
+  kicker,
+  titulo,
+  quantidade,
+  unidade,
+  previas,
+  vazio,
+  carregando,
+  ariaLabel,
+}: {
+  href: string;
+  variante: "projetos" | "relatos";
+  kicker: string;
+  titulo: string;
+  quantidade: number;
+  unidade: [string, string];
+  previas: FolderPreview[];
+  vazio: string;
+  carregando: boolean;
+  ariaLabel: string;
+}) {
+  return (
+    <Link href={href} className={`folder-card folder-card-${variante}`} aria-label={ariaLabel}>
+      <span className="folder-tab" aria-hidden="true" />
+      <span className="folder-body">
+        <span className="folder-head">
+          <span className="folder-head-text">
+            <span className="folder-kicker">{kicker}</span>
+            <span className="folder-title">{titulo}</span>
+          </span>
+          <span className="folder-count">
+            <strong>{carregando ? "…" : quantidade.toString().padStart(2, "0")}</strong>
+            <span>{quantidade === 1 ? unidade[0] : unidade[1]}</span>
+          </span>
+        </span>
+        {carregando ? (
+          <span className="folder-empty">Carregando seu arquivo…</span>
+        ) : previas.length > 0 ? (
+          <span className="folder-previews">
+            {previas.map((previa) => (
+              <span className="folder-paper" key={previa.id}>
+                <strong>{previa.titulo}</strong>
+                <span>{previa.detalhe}</span>
+              </span>
+            ))}
+          </span>
+        ) : (
+          <span className="folder-empty">{vazio}</span>
+        )}
+        <span className="folder-foot">
+          Abrir pasta <ArrowUpRight size={15} aria-hidden="true" />
+        </span>
+      </span>
+    </Link>
+  );
+}
 
 export default function AccountSections({
   pagina,
@@ -76,9 +141,7 @@ export default function AccountSections({
               <><div className="project-count"><strong>{projects.length.toString().padStart(2, "0")}</strong><span>projetos<br />calculados</span></div><button className="primary-button" onClick={onNovoProjeto}><FilePlus2 size={17} />Novo projeto</button></>
             ) : pagina === "relatos" ? (
               <><div className="project-count"><strong>{reports.length.toString().padStart(2, "0")}</strong><span>relatos<br />privados</span></div><button className="primary-button" onClick={onRelatar}><FilePlus2 size={17} />Relatar projeto</button></>
-            ) : (
-              <div className="project-count"><strong>{projects.length.toString().padStart(2, "0")}</strong><span>projetos<br />salvos</span></div>
-            )
+            ) : null /* Na conta, as quantidades moram nos cards-pasta abaixo. */
           ) : (
             <><button className="line-button" onClick={() => onOpenProfile("entrar")}><CircleUserRound size={17} />Entrar</button><button className="primary-button" onClick={() => onOpenProfile("cadastrar")}>Criar conta</button></>
           )}
@@ -151,31 +214,67 @@ export default function AccountSections({
           )}
         </div>
       ) : (
-        <div className="account-data">
-          <dl className="detail-list account-detail-list">
-            <div><dt>Nome</dt><dd>{nome || "Não informado"}</dd></div>
-            <div><dt>E-mail</dt><dd>{authUser.email}</dd></div>
-            {papel && <div><dt>Você está como</dt><dd>{papelLabels[papel] ?? papel}</dd></div>}
-            <div><dt>Projetos salvos</dt><dd>{dashboardLoading ? "…" : projects.length}</dd></div>
-            <div><dt>Relatos enviados</dt><dd>{dashboardLoading ? "…" : reports.length}</dd></div>
-          </dl>
-          <p className="account-data-note">
-            Projetos e relatos ficam no menu, a um clique de qualquer página — e acessíveis de
-            qualquer dispositivo com a sua conta.
-          </p>
-          <div className="account-actions-row">
-            <button className="line-button" onClick={onLogout}><LogOut size={16} />Sair da conta</button>
-          </div>
-          <div className="account-danger">
-            <button className="danger-button" onClick={onDeleteData}>
-              <Trash2 size={16} />
-              {deleteConfirm ? "Confirmar: apagar meus dados" : "Apagar meus dados"}
-            </button>
-            <p>
-              Apaga seus projetos, relatos e perfil e encerra a sessão. A remoção definitiva da
-              conta de acesso é concluída pela FLUI no painel do provedor — detalhes na{" "}
-              <Link href="/privacidade">Política de Privacidade</Link>.
+        <div className="account-layout">
+          <div className="account-data">
+            <dl className="detail-list account-detail-list">
+              <div><dt>Nome</dt><dd>{nome || "Não informado"}</dd></div>
+              <div><dt>E-mail</dt><dd>{authUser.email}</dd></div>
+              {papel && <div><dt>Você está como</dt><dd>{papelLabels[papel] ?? papel}</dd></div>}
+            </dl>
+            <p className="account-data-note">
+              Seu arquivo fica na sua conta, acessível de qualquer dispositivo. Abra uma pasta
+              ao lado ou use o menu, a um clique de qualquer página.
             </p>
+            <div className="account-actions-row">
+              <button className="line-button" onClick={onLogout}><LogOut size={16} />Sair da conta</button>
+            </div>
+            <div className="account-danger">
+              <button className="danger-button" onClick={onDeleteData}>
+                <Trash2 size={16} />
+                {deleteConfirm ? "Confirmar: apagar meus dados" : "Apagar meus dados"}
+              </button>
+              <p>
+                Apaga seus projetos, relatos e perfil e encerra a sessão. A remoção definitiva da
+                conta de acesso é concluída pela FLUI no painel do provedor — detalhes na{" "}
+                <Link href="/privacidade">Política de Privacidade</Link>.
+              </p>
+            </div>
+          </div>
+          <div className="account-folders">
+            <FolderCard
+              href="/projetos"
+              variante="projetos"
+              kicker="ARQUIVO DE ESTIMATIVAS"
+              titulo="Meus projetos"
+              quantidade={projects.length}
+              unidade={["projeto salvo", "projetos salvos"]}
+              carregando={dashboardLoading}
+              ariaLabel={`Abrir Meus projetos: ${projects.length} ${projects.length === 1 ? "projeto salvo" : "projetos salvos"}`}
+              vazio="Nenhum projeto salvo ainda. Calcule uma estimativa e salve para ela morar nesta pasta."
+              previas={previasRecentes(projects, (project) => project.createdAt).map((project) => ({
+                id: project.id,
+                titulo: project.title,
+                detalhe: `${formatDate(project.createdAt)} · Equilíbrio ${formatCurrency(project.result.precos.equilibrio)}`,
+              }))}
+            />
+            <FolderCard
+              href="/relatos"
+              variante="relatos"
+              kicker="RELATOS PRIVADOS"
+              titulo="Meus relatos"
+              quantidade={reports.length}
+              unidade={["relato enviado", "relatos enviados"]}
+              carregando={dashboardLoading}
+              ariaLabel={`Abrir Meus relatos: ${reports.length} ${reports.length === 1 ? "relato enviado" : "relatos enviados"}`}
+              vazio="Nenhum relato ainda. Depois de calcular, conte quanto um projeto parecido custou de verdade."
+              previas={previasRecentes(reports, (report) => report.criadoEm).map((report) => ({
+                id: report.id,
+                titulo: formatCurrency(report.precoReal),
+                detalhe: report.comentario
+                  ? `${formatDate(report.criadoEm)} · ${report.comentario}`
+                  : `${formatDate(report.criadoEm)} · Preço real relatado`,
+              }))}
+            />
           </div>
         </div>
       )}

@@ -78,6 +78,18 @@ export function reportRowToSaved(row: ReportRow): SavedReport {
   };
 }
 
+// Prévia dos cards-pasta da página /conta: os itens mais recentes primeiro,
+// no máximo `limite`, sem mutar a lista original.
+export function previasRecentes<T>(
+  items: T[],
+  dataDe: (item: T) => string,
+  limite = 3,
+): T[] {
+  return [...items]
+    .sort((a, b) => new Date(dataDe(b)).getTime() - new Date(dataDe(a)).getTime())
+    .slice(0, Math.max(0, limite));
+}
+
 export function isValidEmail(value: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 }
