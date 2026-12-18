@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { estimarPreco, type EstimativaInput } from "@/lib/pricing";
 import {
   mensagemErroAuth,
+  previasRecentes,
   projectRowToSaved,
   reportRowToSaved,
   savedProjectToInsert,
@@ -77,6 +78,29 @@ describe("mapeamento de relato", () => {
     });
     expect(report.precoReal).toBe(450);
     expect(report.comentario).toBe("");
+  });
+});
+
+describe("prévias recentes dos cards da conta", () => {
+  const itens = [
+    { id: "a", data: "2026-12-10T12:00:00.000Z" },
+    { id: "b", data: "2026-12-17T12:00:00.000Z" },
+    { id: "c", data: "2026-12-12T12:00:00.000Z" },
+    { id: "d", data: "2026-12-15T12:00:00.000Z" },
+  ];
+
+  it("ordena do mais recente e limita a três por padrão", () => {
+    expect(previasRecentes(itens, (item) => item.data).map((item) => item.id)).toEqual([
+      "b",
+      "d",
+      "c",
+    ]);
+  });
+
+  it("não muta a lista original e aceita lista vazia", () => {
+    previasRecentes(itens, (item) => item.data);
+    expect(itens.map((item) => item.id)).toEqual(["a", "b", "c", "d"]);
+    expect(previasRecentes([], (item: { data: string }) => item.data)).toEqual([]);
   });
 });
 

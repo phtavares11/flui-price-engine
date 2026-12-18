@@ -9,6 +9,12 @@ import { supabase } from "@/lib/supabase";
 
 export type Papel = "contratante" | "prestador";
 
+export type Profile = {
+  nome: string | null;
+  papel: Papel | null;
+  consentimentoEm: string | null;
+};
+
 export type SavedProject = {
   id: string;
   title: string;
@@ -70,6 +76,18 @@ export function reportRowToSaved(row: ReportRow): SavedReport {
     modeloVersao: row.modelo_versao,
     criadoEm: row.criado_em,
   };
+}
+
+// Prévia dos cards-pasta da página /conta: os itens mais recentes primeiro,
+// no máximo `limite`, sem mutar a lista original.
+export function previasRecentes<T>(
+  items: T[],
+  dataDe: (item: T) => string,
+  limite = 3,
+): T[] {
+  return [...items]
+    .sort((a, b) => new Date(dataDe(b)).getTime() - new Date(dataDe(a)).getTime())
+    .slice(0, Math.max(0, limite));
 }
 
 export function isValidEmail(value: string) {
@@ -247,4 +265,22 @@ export async function apagarMeusDados(userId: string) {
   const profile = await client.from("profiles").delete().eq("id", userId);
   if (profile.error) throw profile.error;
   await client.auth.signOut();
+}
+
+// Dados do perfil para a página /conta. Retorna null se ainda não houver
+// linha de profile (a tela cai para nome/papel dos metadados do cadastro).
+export async function buscarProfile(userId: string): Promise<Profile | null> {
+  const client = requireSupabase();
+  const { data, error } = await client
+    .from("profiles")
+    .select("nome, papel, consentimento_em")
+    .eq("id", userId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  return {
+    nome: data.nome ?? null,
+    papel: (data.papel as Papel | null) ?? null,
+    consentimentoEm: data.consentimento_em ?? null,
+  };
 }
