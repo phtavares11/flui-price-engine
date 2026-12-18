@@ -7,9 +7,12 @@ explicação fator a fator. É a porta de entrada do marketplace de talentos
 da FLUI.
 
 **Estado atual:** motor de cálculo v2 (beta) para **YouTube longform**,
-rodando 100% fora do Manus, com conta real via Supabase (fase B): a
-calculadora é livre sem login; entrar serve para salvar projetos, ver de
-qualquer dispositivo e relatar preços reais de forma privada. Os
+rodando 100% fora do Manus, com conta real via Supabase (fase B) e
+arquitetura de páginas (fase C): a calculadora é livre sem login na
+landing (`/`); quem está logado calcula em `/calcular` e acessa
+`/projetos`, `/relatos` e `/conta` pelo menu lateral. Entrar serve para
+salvar projetos, ver de qualquer dispositivo e relatar preços reais de
+forma privada — e, ao entrar, a pessoa cai sempre em `/conta`. Os
 parâmetros do motor são hipóteses em calibração — a estimativa é uma
 referência, não um preço fixo.
 
@@ -32,7 +35,14 @@ pnpm start      # servidor Express com o build (waitlist local)
   (`estimarPreco`), Biblioteca de Esforço (10 etapas), configuração
   versionada por categoria (`config/youtube-longform.ts`), explicação e
   testes com casos dourados.
-- `client/src/pages/Home.tsx` — página e wizard (design editorial FLUI).
+- `client/src/pages/` — endereços do site: `Home` (landing), `Calcular`,
+  `Projetos`, `Relatos`, `Conta` e `Privacy`. Todos renderizam a mesma
+  experiência (`FluiExperience.tsx`): a calculadora é um componente só,
+  usado na landing pelo visitante e em `/calcular` por quem está logado.
+- `client/src/components/flui/` — menu lateral (preservado), seções da
+  área do usuário e rótulos/formatação compartilhados.
+- `client/src/lib/navegacao.ts` — itens do menu por estado da conta,
+  destino pós-login (`/conta`) e âncoras antigas da landing única.
 - `client/public/images/` — logo e imagens do site, servidas pelo próprio
   projeto.
 - `client/src/lib/supabase.ts` + `client/src/lib/flui-data.ts` — cliente

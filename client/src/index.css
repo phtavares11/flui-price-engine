@@ -668,3 +668,18 @@
 .privacy-body p, .privacy-body li { color: rgba(0,0,0,.72); font-size: 15px; line-height: 1.65; }
 .privacy-body ul { padding-left: 20px; }
 .privacy-body .line-button { margin-top: 48px; }
+
+/* Fase C — páginas próprias (calculadora logada e área do usuário).
+   Mesmo design editorial; só o respiro do topo muda, porque nessas
+   páginas não há hero empurrando o conteúdo para baixo do cabeçalho. */
+.calculator-page, .account-page { padding-top: 168px; }
+.account-reports { margin-top: 50px; padding-top: 0; border-top: 0; }
+.account-data { max-width: 720px; margin-top: 55px; }
+.account-detail-list { margin-top: 0; }
+.account-detail-list dt, .account-detail-list dd { font-size: 14px; }
+.account-detail-list div { padding: 15px 0; }
+.account-data-note { max-width: 520px; margin: 28px 0 0; color: var(--flui-muted); font-size: 14px; line-height: 1.55; }
+.account-actions-row { margin-top: 34px; }
+@media (max-width: 720px) {
+  .calculator-page, .account-page { padding-top: 118px; }
+}
