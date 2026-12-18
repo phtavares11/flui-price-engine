@@ -223,7 +223,7 @@ export default function AccountSections({
             </dl>
             <p className="account-data-note">
               Seu arquivo fica na sua conta, acessível de qualquer dispositivo. Abra uma pasta
-              ao lado ou use o menu, a um clique de qualquer página.
+              ou use o menu, a um clique de qualquer página.
             </p>
             <div className="account-actions-row">
               <button className="line-button" onClick={onLogout}><LogOut size={16} />Sair da conta</button>
