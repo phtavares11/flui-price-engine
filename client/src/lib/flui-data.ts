@@ -1,0 +1,250 @@
+// Camada de dados da conta FLUI (Fase B).
+//
+// Mapeadores puros (testáveis sem rede) entre o formato da tela e as linhas
+// do banco, mais as chamadas ao Supabase. A calculadora não depende disto:
+// estimar é livre, login só serve para salvar projetos e relatar preços.
+
+import type { EstimativaInput, EstimativaResult } from "@/lib/pricing";
+import { supabase } from "@/lib/supabase";
+
+export type Papel = "contratante" | "prestador";
+
+export type SavedProject = {
+  id: string;
+  title: string;
+  answers: EstimativaInput;
+  result: EstimativaResult;
+  createdAt: string;
+};
+
+export type SavedReport = {
+  id: string;
+  precoReal: number;
+  comentario: string;
+  modeloVersao: string;
+  criadoEm: string;
+};
+
+type ProjectRow = {
+  id: string;
+  titulo: string;
+  entrada: EstimativaInput;
+  resultado: EstimativaResult;
+  modelo_versao: string;
+  criado_em: string;
+};
+
+type ReportRow = {
+  id: string;
+  preco_real: number | string;
+  comentario: string | null;
+  modelo_versao: string;
+  criado_em: string;
+};
+
+export function projectRowToSaved(row: ProjectRow): SavedProject {
+  return {
+    id: row.id,
+    title: row.titulo,
+    answers: row.entrada,
+    result: row.resultado,
+    createdAt: row.criado_em,
+  };
+}
+
+export function savedProjectToInsert(userId: string, project: SavedProject) {
+  return {
+    user_id: userId,
+    titulo: project.title.trim() || "Meu projeto",
+    entrada: project.answers,
+    resultado: project.result,
+    modelo_versao: project.result.modeloVersao,
+  };
+}
+
+export function reportRowToSaved(row: ReportRow): SavedReport {
+  return {
+    id: row.id,
+    precoReal: Number(row.preco_real),
+    comentario: row.comentario ?? "",
+    modeloVersao: row.modelo_versao,
+    criadoEm: row.criado_em,
+  };
+}
+
+export function isValidEmail(value: string) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+}
+
+// Consentimento LGPD: sem aceite explícito, não cadastra.
+export function validarCadastro(input: {
+  email: string;
+  senha: string;
+  consentimento: boolean;
+}): string {
+  if (!isValidEmail(input.email)) return "Digite um e-mail válido para continuar.";
+  if (input.senha.length < 6) return "A senha precisa ter pelo menos 6 caracteres.";
+  if (!input.consentimento)
+    return "Para criar a conta, é preciso aceitar o uso dos seus dados conforme a Política de Privacidade.";
+  return "";
+}
+
+export function validarWaitlist(input: { email: string; consentimento: boolean }): string {
+  if (!isValidEmail(input.email)) return "Digite um e-mail válido.";
+  if (!input.consentimento)
+    return "Para entrar na lista, é preciso aceitar o uso do seu e-mail conforme a Política de Privacidade.";
+  return "";
+}
+
+// Mensagens amigáveis, sem vazar detalhes internos do provedor.
+export function mensagemErroAuth(error: { message?: string } | null | undefined): string {
+  const message = (error?.message ?? "").toLowerCase();
+  if (message.includes("invalid login credentials"))
+    return "E-mail ou senha não conferem. Confira e tente de novo.";
+  if (message.includes("email not confirmed"))
+    return "Falta confirmar seu e-mail. Abra a mensagem que enviamos e clique no link.";
+  if (message.includes("already registered") || message.includes("already been registered"))
+    return "Esse e-mail já tem conta. Tente entrar em vez de cadastrar.";
+  if (message.includes("rate limit") || message.includes("too many"))
+    return "Muitas tentativas em pouco tempo. Espere alguns minutos e tente de novo.";
+  if (message.includes("password"))
+    return "A senha não atende aos requisitos. Use pelo menos 6 caracteres.";
+  return "Não foi possível concluir agora. Tente novamente em instantes.";
+}
+
+function requireSupabase() {
+  if (!supabase) throw new Error("supabase-nao-configurado");
+  return supabase;
+}
+
+export async function garantirProfile(
+  userId: string,
+  dados: { nome?: string; papel?: Papel; consentimentoEm?: string },
+) {
+  const client = requireSupabase();
+  const { error } = await client.from("profiles").upsert(
+    {
+      id: userId,
+      nome: dados.nome?.trim() || null,
+      papel: dados.papel ?? null,
+      consentimento_em: dados.consentimentoEm ?? null,
+    },
+    { onConflict: "id", ignoreDuplicates: false },
+  );
+  if (error) throw error;
+}
+
+export async function listarProjetos(): Promise<SavedProject[]> {
+  const client = requireSupabase();
+  const { data, error } = await client
+    .from("projects")
+    .select("id, titulo, entrada, resultado, modelo_versao, criado_em")
+    .order("criado_em", { ascending: false });
+  if (error) throw error;
+  return (data as ProjectRow[]).map(projectRowToSaved);
+}
+
+export async function salvarProjeto(
+  userId: string,
+  titulo: string,
+  answers: EstimativaInput,
+  result: EstimativaResult,
+): Promise<SavedProject> {
+  const client = requireSupabase();
+  const { data, error } = await client
+    .from("projects")
+    .insert({
+      user_id: userId,
+      titulo: titulo.trim() || "Meu projeto",
+      entrada: answers,
+      resultado: result,
+      modelo_versao: result.modeloVersao,
+    })
+    .select("id, titulo, entrada, resultado, modelo_versao, criado_em")
+    .single();
+  if (error) throw error;
+  return projectRowToSaved(data as ProjectRow);
+}
+
+export async function excluirProjeto(id: string) {
+  const client = requireSupabase();
+  const { error } = await client.from("projects").delete().eq("id", id);
+  if (error) throw error;
+}
+
+export async function migrarProjetosLocais(
+  userId: string,
+  locais: SavedProject[],
+): Promise<SavedProject[]> {
+  if (locais.length === 0) return [];
+  const client = requireSupabase();
+  const { data, error } = await client
+    .from("projects")
+    .insert(locais.map((project) => savedProjectToInsert(userId, project)))
+    .select("id, titulo, entrada, resultado, modelo_versao, criado_em");
+  if (error) throw error;
+  return (data as ProjectRow[]).map(projectRowToSaved);
+}
+
+export async function listarRelatos(): Promise<SavedReport[]> {
+  const client = requireSupabase();
+  const { data, error } = await client
+    .from("reports")
+    .select("id, preco_real, comentario, modelo_versao, criado_em")
+    .order("criado_em", { ascending: false });
+  if (error) throw error;
+  return (data as ReportRow[]).map(reportRowToSaved);
+}
+
+export async function enviarRelato(
+  userId: string,
+  input: {
+    precoReal: number;
+    comentario: string;
+    answers: EstimativaInput;
+    result: EstimativaResult;
+  },
+): Promise<SavedReport> {
+  const client = requireSupabase();
+  const { data, error } = await client
+    .from("reports")
+    .insert({
+      user_id: userId,
+      preco_real: input.precoReal,
+      comentario: input.comentario.trim() || null,
+      entrada: input.answers,
+      resultado: input.result,
+      modelo_versao: input.result.modeloVersao,
+    })
+    .select("id, preco_real, comentario, modelo_versao, criado_em")
+    .single();
+  if (error) throw error;
+  return reportRowToSaved(data as ReportRow);
+}
+
+export async function entrarWaitlist(email: string, papel: Papel): Promise<"ok" | "duplicado"> {
+  const client = requireSupabase();
+  const { error } = await client.from("waitlist").insert({
+    email: email.trim().toLowerCase(),
+    papel,
+    consentimento_em: new Date().toISOString(),
+  });
+  if (!error) return "ok";
+  // 23505 = violação de unicidade: e-mail já está na lista.
+  if ((error as { code?: string }).code === "23505") return "duplicado";
+  throw error;
+}
+
+// Exclusão de dados do usuário (LGPD). Apaga projetos, relatos e profile via
+// RLS e encerra a sessão. A conta de autenticação em si só pode ser removida
+// com a chave secreta — passo manual no painel, documentado na privacidade.
+export async function apagarMeusDados(userId: string) {
+  const client = requireSupabase();
+  const reports = await client.from("reports").delete().eq("user_id", userId);
+  if (reports.error) throw reports.error;
+  const projects = await client.from("projects").delete().eq("user_id", userId);
+  if (projects.error) throw projects.error;
+  const profile = await client.from("profiles").delete().eq("id", userId);
+  if (profile.error) throw profile.error;
+  await client.auth.signOut();
+}

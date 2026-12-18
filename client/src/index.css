@@ -640,3 +640,31 @@
   .duration-chips-revisoes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .duration-chips-revisoes .duration-chip:last-child { grid-column: auto; }
 }
+/* FLUI fase B — conta real, dashboard e privacidade (mesmos tokens --flui-*) */
+.auth-switch-row { display: flex; flex-wrap: wrap; gap: 14px 22px; margin-top: 22px; }
+.auth-modal .role-toggle { margin: 4px 0 2px; }
+.consent-line { display: flex !important; flex-direction: row !important; align-items: flex-start; gap: 10px !important; color: var(--flui-muted); font-family: "DM Sans", sans-serif !important; font-size: 12px !important; line-height: 1.45; text-transform: none !important; cursor: pointer; }
+.consent-line input { width: auto !important; margin-top: 2px; accent-color: var(--flui-blue); }
+.consent-line a, .waitlist-consent a { color: var(--flui-blue); text-decoration: underline; text-underline-offset: 2px; }
+.waitlist-consent { display: flex; align-items: flex-start; gap: 10px; margin-top: 18px; color: rgba(0,0,0,.62); font-size: 12px; line-height: 1.45; cursor: pointer; }
+.waitlist-consent input { margin-top: 2px; accent-color: var(--flui-blue); }
+.form-success { margin: 9px 0 0; color: #1c6b3a; font-size: 12px; line-height: 1.45; }
+.dashboard-reports { margin-top: 70px; padding-top: 45px; border-top: 1px solid var(--flui-line); }
+.dashboard-reports h3 { margin: 0 0 8px; font-family: "Space Grotesk", sans-serif; font-size: clamp(1.8rem, 3vw, 2.6rem); font-weight: 700; letter-spacing: -.05em; line-height: .95; text-transform: uppercase; }
+.dashboard-reports > p { max-width: 520px; margin: 0 0 28px; color: var(--flui-muted); font-size: 14px; line-height: 1.55; }
+.reports-list { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.reports-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 22px; padding: 16px 0; border-top: 1px solid var(--flui-line); }
+.reports-list strong { font-family: "Space Grotesk", sans-serif; font-size: 20px; letter-spacing: -.04em; }
+.reports-list span { color: var(--flui-muted); font-family: "IBM Plex Mono", monospace; font-size: 10px; text-transform: uppercase; }
+.reports-list p { flex-basis: 100%; margin: 0; color: rgba(0,0,0,.68); font-size: 13px; }
+.account-danger { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 26px; margin-top: 60px; padding-top: 28px; border-top: 1px solid var(--flui-line); }
+.account-danger p { max-width: 480px; margin: 0; color: var(--flui-muted); font-size: 12px; line-height: 1.5; }
+.privacy-section { background: var(--flui-paper); }
+.privacy-title { margin: 0; font-family: "Space Grotesk", sans-serif; font-size: clamp(3.2rem, 7vw, 6.5rem); font-weight: 700; letter-spacing: -.075em; line-height: .9; text-transform: uppercase; }
+.privacy-title em { color: var(--flui-blue); font-style: normal; }
+.privacy-updated { margin: 26px 0 0; color: var(--flui-muted); font-family: "IBM Plex Mono", monospace; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; }
+.privacy-body { max-width: 720px; margin-top: 55px; }
+.privacy-body h2 { margin: 42px 0 14px; font-family: "Space Grotesk", sans-serif; font-size: clamp(1.5rem, 2.6vw, 2.1rem); font-weight: 700; letter-spacing: -.05em; text-transform: uppercase; }
+.privacy-body p, .privacy-body li { color: rgba(0,0,0,.72); font-size: 15px; line-height: 1.65; }
+.privacy-body ul { padding-left: 20px; }
+.privacy-body .line-button { margin-top: 48px; }
