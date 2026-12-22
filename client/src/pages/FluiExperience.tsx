@@ -41,7 +41,12 @@ import {
   listarRelatos,
   mensagemErroAuth,
   migrarProjetosLocais,
+  normalizarTituloProjeto,
+  renomearProjeto,
   salvarProjeto,
+  sugestaoTituloProjeto,
+  TITULO_PROJETO_MAX,
+  validarTituloProjeto,
   validarCadastro,
   validarWaitlist,
   type Papel,
@@ -184,7 +189,13 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
   const [profilePassword, setProfilePassword] = useState("");
   const [profileRole, setProfileRole] = useState<Papel>("contratante");
   const [profileConsent, setProfileConsent] = useState(false);
-  const [profileTitle, setProfileTitle] = useState("Meu projeto");
+  const [profileTitle, setProfileTitle] = useState("");
+  const [saveOpen, setSaveOpen] = useState(false);
+  const [saveBusy, setSaveBusy] = useState(false);
+  const [renameProject, setRenameProject] = useState<SavedProject | null>(null);
+  const [renameTitle, setRenameTitle] = useState("");
+  const [renameError, setRenameError] = useState("");
+  const [renameBusy, setRenameBusy] = useState(false);
   const [profileError, setProfileError] = useState("");
   const [profileNotice, setProfileNotice] = useState("");
   const [profileBusy, setProfileBusy] = useState(false);
@@ -755,15 +766,62 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
     }
   };
 
-  const saveProject = async (title = "Meu projeto") => {
-    if (!result || !lastInput || !authUser) return;
+  const saveProject = async (title: string): Promise<boolean> => {
+    if (!result || !lastInput || !authUser) return false;
     try {
       const saved = await salvarProjeto(authUser.id, title, lastInput, result);
       setProjects((current) => [saved, ...current]);
       setPendingSave(false);
-      toast.success("Estimativa salva na sua conta. Você a encontra em qualquer dispositivo.");
+      toast.success(`“${saved.title}” salvo na sua conta. Você o encontra em Meus projetos.`);
+      return true;
     } catch {
       toast.error("Não foi possível salvar agora. Tente novamente em instantes.");
+      return false;
+    }
+  };
+
+  // Nome sugerido pelo escopo, único entre os projetos da pessoa: ela edita
+  // antes de salvar e, se apagar tudo, a sugestão volta como fallback.
+  const tituloSugeridoAtual = () =>
+    lastInput
+      ? sugestaoTituloProjeto(lastInput, projects.map((project) => project.title))
+      : "Meu projeto";
+
+  const confirmarSalvar = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSaveBusy(true);
+    const ok = await saveProject(normalizarTituloProjeto(profileTitle, tituloSugeridoAtual()));
+    setSaveBusy(false);
+    if (ok) setSaveOpen(false);
+  };
+
+  const abrirRenomear = (project: SavedProject) => {
+    setRenameProject(project);
+    setRenameTitle(project.title);
+    setRenameError("");
+  };
+
+  const confirmarRenomear = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!renameProject) return;
+    const erro = validarTituloProjeto(renameTitle);
+    if (erro) {
+      setRenameError(erro);
+      return;
+    }
+    setRenameBusy(true);
+    try {
+      const updated = await renomearProjeto(renameProject.id, renameTitle);
+      setProjects((current) =>
+        current.map((project) => (project.id === updated.id ? updated : project)),
+      );
+      setDetailProject((current) => (current?.id === updated.id ? updated : current));
+      setRenameProject(null);
+      toast.success(`Projeto renomeado para “${updated.title}”.`);
+    } catch {
+      setRenameError("Não foi possível renomear agora. Tente novamente em instantes.");
+    } finally {
+      setRenameBusy(false);
     }
   };
 
@@ -777,7 +835,7 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
       acao = null;
     }
     if (!acao && pendingSave && result && lastInput) {
-      acao = { tipo: "salvar", titulo: profileTitle, answers: lastInput, result, criadoEm: Date.now() };
+      acao = { tipo: "salvar", titulo: normalizarTituloProjeto(profileTitle, tituloSugeridoAtual()), answers: lastInput, result, criadoEm: Date.now() };
     }
     if (!acao && pendingReport && result && lastInput) {
       acao = {
@@ -794,7 +852,7 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
     if (!acao) return;
     try {
       if (acao.tipo === "salvar") {
-        const saved = await salvarProjeto(userId, acao.titulo, acao.answers, acao.result);
+        const saved = await salvarProjeto(userId, normalizarTituloProjeto(acao.titulo, sugestaoTituloProjeto(acao.answers, projects.map((project) => project.title))), acao.answers, acao.result);
         setProjects((current) => [saved, ...current]);
         toast.success("Projeto salvo na sua conta — você o encontra em Meus projetos, no menu.");
       } else {
@@ -825,17 +883,19 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
   };
 
   const openSave = () => {
-    if (!result) return;
+    if (!result || !lastInput) return;
     if (!supabaseConfigurado) {
       toast(AVISO_SEM_SUPABASE);
       return;
     }
-    if (authUser) void saveProject(profileTitle);
+    const sugestao = tituloSugeridoAtual();
+    setProfileTitle(sugestao);
+    if (authUser) setSaveOpen(true);
     else {
       if (lastInput) {
         guardarAcaoPendente({
           tipo: "salvar",
-          titulo: profileTitle,
+          titulo: sugestao,
           answers: lastInput,
           result,
           criadoEm: Date.now(),
@@ -915,7 +975,7 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
         if (pendingSave && result && lastInput) {
           guardarAcaoPendente({
             tipo: "salvar",
-            titulo: profileTitle,
+            titulo: normalizarTituloProjeto(profileTitle, tituloSugeridoAtual()),
             answers: lastInput,
             result,
             criadoEm: Date.now(),
@@ -1429,6 +1489,7 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
           onNovoProjeto={resetCalculator}
           onRelatar={() => { navigate("/calcular"); window.scrollTo({ top: 0 }); }}
           onAbrirProjeto={setDetailProject}
+          onRenomearProjeto={abrirRenomear}
           onLogout={() => void logout()}
           onDeleteData={() => void handleDeleteData()}
         />
@@ -1445,6 +1506,7 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
         <p>{!supabaseConfigurado ? AVISO_SEM_SUPABASE : authMode === "cadastrar" ? "Conta de verdade: seus projetos e relatos ficam salvos e você acessa de qualquer dispositivo. A calculadora continua livre, sem conta." : authMode === "recuperar" ? "Digite seu e-mail e enviamos um link para criar uma nova senha." : authMode === "nova-senha" ? "Escolha uma nova senha para a sua conta FLUI." : "Entre para ver seus projetos salvos e seus relatos privados."}</p>
         <form onSubmit={handleAuthSubmit}>
           {authMode === "cadastrar" && <label htmlFor="profile-name">Nome <span className="optional">opcional</span><input id="profile-name" type="text" placeholder="Como podemos te chamar?" value={profileName} onChange={(event) => setProfileName(event.target.value)} /></label>}
+          {pendingSave && authMode !== "recuperar" && authMode !== "nova-senha" && <label htmlFor="profile-title">Nome do projeto<input id="profile-title" type="text" maxLength={TITULO_PROJETO_MAX} placeholder={tituloSugeridoAtual()} value={profileTitle} onChange={(event) => setProfileTitle(event.target.value)} /></label>}
           {authMode !== "nova-senha" && <label htmlFor="profile-email">E-mail<input id="profile-email" autoFocus type="email" placeholder="seu@email.com" value={profileEmail} onChange={(event) => setProfileEmail(event.target.value)} /></label>}
           {authMode !== "recuperar" && <label htmlFor="profile-password">{authMode === "nova-senha" ? "Nova senha" : "Senha"}<input id="profile-password" type="password" autoComplete={authMode === "cadastrar" || authMode === "nova-senha" ? "new-password" : "current-password"} placeholder="••••••••" value={profilePassword} onChange={(event) => setProfilePassword(event.target.value)} /></label>}
           {authMode === "cadastrar" && <>
@@ -1452,7 +1514,6 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
               <p className="question-subtitle">De que lado você está?</p>
               <div className="role-toggle"><button className={profileRole === "contratante" ? "active" : ""} onClick={() => setProfileRole("contratante")} type="button">Contratante</button><button className={profileRole === "prestador" ? "active" : ""} onClick={() => setProfileRole("prestador")} type="button">Prestador</button></div>
             </div>
-            {pendingSave && <label htmlFor="profile-title">Nome do projeto<input id="profile-title" type="text" value={profileTitle} onChange={(event) => setProfileTitle(event.target.value)} /></label>}
             <label className="consent-line"><input type="checkbox" checked={profileConsent} onChange={(event) => setProfileConsent(event.target.checked)} /><span>Aceito que a FLUI guarde meus dados para manter minha conta, projetos e relatos, conforme a <Link href="/privacidade">Política de Privacidade</Link>.</span></label>
           </>}
           {profileError && <p className="form-error" role="alert">{profileError}</p>}
@@ -1464,6 +1525,25 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
           {(authMode === "cadastrar" || authMode === "recuperar") && <button className="text-button" type="button" onClick={() => { setAuthMode("entrar"); setProfileError(""); setProfileNotice(""); }}>Já tem conta? Entrar</button>}
         </div>
         <p className="modal-footnote">Seus projetos e relatos são privados: só você e a FLUI veem.</p>
+      </div></div>}
+
+      {saveOpen && <div className="modal-layer" role="dialog" aria-modal="true" aria-label="Salvar projeto"><button className="modal-scrim" onClick={() => setSaveOpen(false)} aria-label="Fechar" /><div className="auth-modal name-modal"><div className="modal-top"><span>FLUI / SALVAR PROJETO</span><button className="icon-button" onClick={() => setSaveOpen(false)} aria-label="Fechar"><X size={19} /></button></div>
+        <h3>Como esse projeto<br />se chama?</h3>
+        <p>Dê um nome que você reconheça depois na pasta de projetos. Sugerimos um pelo escopo — pode trocar.</p>
+        <form onSubmit={confirmarSalvar}>
+          <label htmlFor="save-title">Nome do projeto<input id="save-title" autoFocus type="text" maxLength={TITULO_PROJETO_MAX} placeholder={tituloSugeridoAtual()} value={profileTitle} onChange={(event) => setProfileTitle(event.target.value)} /></label>
+          <button className="primary-button full-button" type="submit" disabled={saveBusy}>{saveBusy ? "Salvando…" : "Salvar projeto"}<Save size={17} /></button>
+        </form>
+      </div></div>}
+
+      {renameProject && <div className="modal-layer" role="dialog" aria-modal="true" aria-label="Renomear projeto"><button className="modal-scrim" onClick={() => setRenameProject(null)} aria-label="Fechar" /><div className="auth-modal name-modal"><div className="modal-top"><span>FLUI / RENOMEAR</span><button className="icon-button" onClick={() => setRenameProject(null)} aria-label="Fechar"><X size={19} /></button></div>
+        <h3>Renomear<br />projeto.</h3>
+        <p>O novo nome aparece na lista, no detalhe e na pasta da sua conta.</p>
+        <form onSubmit={confirmarRenomear}>
+          <label htmlFor="rename-title">Nome do projeto<input id="rename-title" autoFocus type="text" maxLength={TITULO_PROJETO_MAX} value={renameTitle} onChange={(event) => { setRenameTitle(event.target.value); setRenameError(""); }} aria-invalid={renameError ? true : undefined} /></label>
+          {renameError && <p className="form-error" role="alert">{renameError}</p>}
+          <button className="primary-button full-button" type="submit" disabled={renameBusy}>{renameBusy ? "Salvando…" : "Salvar nome"}<Check size={17} /></button>
+        </form>
       </div></div>}
 
       {detailProject && <div className="modal-layer" role="dialog" aria-modal="true" aria-label="Detalhe do projeto"><button className="modal-scrim" onClick={() => setDetailProject(null)} aria-label="Fechar detalhe" /><div className="detail-modal"><div className="modal-top"><span>PROJETO / {formatDate(detailProject.createdAt)}</span><button className="icon-button" onClick={() => setDetailProject(null)} aria-label="Fechar"><X size={19} /></button></div><h3>{detailProject.title}</h3><p className="detail-subtitle">{detailProject.answers.categoria === "videos-curtos" ? `Vídeos curtos · ${detailProject.answers.quantidadeVideos} × ${detailProject.answers.duracaoSegundos}s` : `YouTube · ${detailProject.answers.duracaoMinutos} minutos`} · estimativa beta</p><div className="detail-columns"><div><span className="kicker">CONFIGURAÇÃO</span><dl className="detail-list">
@@ -1504,7 +1584,7 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
         {detailProject.result.precosPorVideo && (detailProject.result.quantidadeVideos ?? 1) > 1 && <small>Equilíbrio médio: {formatCurrency(detailProject.result.precosPorVideo.equilibrio)} por vídeo.</small>}<small>≈ {formatHours(detailProject.result.horas.central)} de trabalho (entre {formatHours(detailProject.result.horas.min)} e {formatHours(detailProject.result.horas.max)}) · confiança {confiancaLabels[detailProject.result.confianca.nivel].toLowerCase()} · {detailProject.result.modeloVersao}</small>
         {detailProject.result.ajusteCliente.multiplicador !== 1 && <small>Inclui ajuste de cliente: {detailProject.result.ajusteCliente.rotulo}.</small>}
         {detailProject.result.urgencia && detailProject.result.urgencia.adicionalPercentual > 0 && <small>Inclui adicional de urgência de +{Math.round(detailProject.result.urgencia.adicionalPercentual * 100)}%.</small>}{!detailProject.answers.prazoDias && prazoSugeridoDetalhe && <small>Prazo sugerido pela FLUI, sem adicional de urgência.</small>}
-      </div></div></div><div className="detail-actions"><button className="line-button" onClick={() => openSavedResult(detailProject)}><RefreshCw size={16} />Ver resultado</button><button className="danger-button" onClick={() => void deleteProject(detailProject.id)}><Trash2 size={16} />Excluir</button></div></div></div>}
+      </div></div></div><div className="detail-actions"><button className="line-button" onClick={() => abrirRenomear(detailProject)}><Pencil size={16} />Renomear</button><button className="line-button" onClick={() => openSavedResult(detailProject)}><RefreshCw size={16} />Ver resultado</button><button className="danger-button" onClick={() => void deleteProject(detailProject.id)}><Trash2 size={16} />Excluir</button></div></div></div>}
     </main>
   );
 }
