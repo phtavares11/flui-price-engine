@@ -7,6 +7,7 @@
 // sem atalho no topo.
 
 import { ArrowUpRight, CircleUserRound, LogOut, Menu, X } from "lucide-react";
+import AparenciaControl from "./AparenciaControl";
 import { LOGO_IMAGE } from "./flui-format";
 import type { ItemMenu } from "@/lib/navegacao";
 
@@ -65,6 +66,7 @@ export default function SiteHeaderMenu({
               ) : (
                 <><p>Calcule sem conta. Entre para salvar projetos, ver de qualquer dispositivo e relatar preços reais.</p><div className="account-actions"><button className="small-blue-button" onClick={() => onOpenProfile("cadastrar")}>Criar conta</button><button className="text-button" onClick={() => onOpenProfile("entrar")}>Entrar</button></div></>
               )}
+              <AparenciaControl variante="menu" />
             </div>
           </aside>
         </div>

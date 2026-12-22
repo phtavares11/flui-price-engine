@@ -1,8 +1,17 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-aparencia="padrao">
 
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // Tema de aparência salvo neste dispositivo, antes da primeira
+      // pintura, para não piscar o tema errado. Padrão: visual atual.
+      try {
+        if (localStorage.getItem("flui-aparencia") === "vidro") {
+          document.documentElement.dataset.aparencia = "vidro";
+        }
+      } catch (e) {}
+    </script>
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1.0" />

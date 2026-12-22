@@ -7,6 +7,7 @@
 
 import { ArrowRight, ArrowUpRight, CircleUserRound, FilePlus2, Info, LogOut, Trash2 } from "lucide-react";
 import { Link } from "wouter";
+import AparenciaControl from "./AparenciaControl";
 import { AVISO_SEM_SUPABASE, supabaseConfigurado } from "@/lib/supabase";
 import type { PaginaFlui } from "@/lib/navegacao";
 import { previasRecentes, type Profile, type SavedProject, type SavedReport } from "@/lib/flui-data";
@@ -225,6 +226,10 @@ export default function AccountSections({
               Seu arquivo fica na sua conta, acessível de qualquer dispositivo. Abra uma pasta
               ou use o menu, a um clique de qualquer página.
             </p>
+            <div className="account-settings">
+              <p className="kicker">CONFIGURAÇÕES</p>
+              <AparenciaControl variante="conta" />
+            </div>
             <div className="account-actions-row">
               <button className="line-button" onClick={onLogout}><LogOut size={16} />Sair da conta</button>
             </div>
