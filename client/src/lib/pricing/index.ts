@@ -1,17 +1,28 @@
 export { estimarPreco, MODELO_VERSAO } from "./engine";
+export { calcularPrazoSugerido } from "./prazo-sugerido";
 export type {
   Audio,
   Broll,
+  CadenciaEntrega,
   Categoria,
   Cliente,
   Cor,
   EstimativaInput,
   EstimativaResult,
+  EstimativaVideosCurtosInput,
+  EstimativaYoutubeInput,
   Extra,
+  ExtraCurto,
+  Gancho,
+  Legenda,
   LinhaBreakdown,
   Material,
   Motion,
+  NivelComplexidadePrazo,
+  OrigemCurto,
+  PrazoSugerido,
   Posicionamento,
+  Repeticao,
   Roteiro,
   VolumeBruto,
 } from "./types";
