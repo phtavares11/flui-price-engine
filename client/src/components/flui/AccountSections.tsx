@@ -11,12 +11,15 @@ import { AVISO_SEM_SUPABASE, supabaseConfigurado } from "@/lib/supabase";
 import type { PaginaFlui } from "@/lib/navegacao";
 import { previasRecentes, type Profile, type SavedProject, type SavedReport } from "@/lib/flui-data";
 import {
+  clienteCurtoLabels,
   clienteLabels,
   formatCurrency,
   formatDate,
-  formatHours,
+  legendaLabels,
   materialLabels,
   motionLabels,
+  origemCurtoLabels,
+  resumoProjeto,
   roteiroLabels,
 } from "./flui-format";
 
@@ -170,12 +173,22 @@ export default function AccountSections({
               <article className="project-card" key={project.id}>
                 <div className="project-card-top"><span>{(index + 1).toString().padStart(2, "0")}</span><span>{formatDate(project.createdAt)}</span></div>
                 <h3>{project.title}</h3>
-                <p className="project-duration">{project.answers.duracaoMinutos} MIN · YOUTUBE · ≈ {formatHours(project.result.horas.central)}</p>
+                <p className="project-duration">{resumoProjeto(project)}</p>
                 <dl>
                   <div><dt>Material</dt><dd>{materialLabels[project.answers.material]}</dd></div>
-                  <div><dt>Roteiro</dt><dd>{roteiroLabels[project.answers.roteiro]}</dd></div>
-                  <div><dt>Motion</dt><dd>{motionLabels[project.answers.motion]}</dd></div>
-                  <div><dt>Cliente</dt><dd>{clienteLabels[project.answers.cliente]}</dd></div>
+                  {project.answers.categoria === "videos-curtos" ? (
+                    <>
+                      <div><dt>Origem</dt><dd>{origemCurtoLabels[project.answers.origem]}</dd></div>
+                      <div><dt>Legenda</dt><dd>{legendaLabels[project.answers.legenda]}</dd></div>
+                      <div><dt>Cliente</dt><dd>{clienteCurtoLabels[project.answers.cliente]}</dd></div>
+                    </>
+                  ) : (
+                    <>
+                      <div><dt>Roteiro</dt><dd>{roteiroLabels[project.answers.roteiro]}</dd></div>
+                      <div><dt>Motion</dt><dd>{motionLabels[project.answers.motion]}</dd></div>
+                      <div><dt>Cliente</dt><dd>{clienteLabels[project.answers.cliente]}</dd></div>
+                    </>
+                  )}
                 </dl>
                 <div className="project-card-bottom">
                   <div><span>Economia</span><strong>{formatCurrency(project.result.precos.economia)}</strong></div>

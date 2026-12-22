@@ -6,7 +6,8 @@ um projeto deveria custar, com faixa por posicionamento profissional
 explicação fator a fator. É a porta de entrada do marketplace de talentos
 da FLUI.
 
-**Estado atual:** motor de cálculo v2 (beta) para **YouTube longform**,
+**Estado atual:** motor de cálculo v2 (beta) para **YouTube longo** e
+**vídeos curtos** (Reels, Shorts e TikTok, avulso ou pacote),
 rodando 100% fora do Manus, com conta real via Supabase (fase B) e
 arquitetura de páginas (fase C): a calculadora é livre sem login na
 landing (`/`); quem está logado calcula em `/calcular` e acessa
@@ -32,9 +33,12 @@ pnpm start      # servidor Express com o build (waitlist local)
 ## Estrutura
 
 - `client/src/lib/pricing/` — Pricing Engine v2: função pura tipada
-  (`estimarPreco`), Biblioteca de Esforço (10 etapas), configuração
-  versionada por categoria (`config/youtube-longform.ts`), explicação e
-  testes com casos dourados.
+  (`estimarPreco`), Biblioteca de Esforço por categoria, configurações
+  versionadas (`config/youtube-longform.ts` e `config/videos-curtos.ts`),
+  explicação e testes com casos dourados. Vídeos curtos consideram origem,
+  quantidade, duração média, gancho, legenda e eficiência de série/template;
+  o resultado mostra total do lote e média por vídeo. Não há multiplicador
+  regional.
 - `client/src/pages/` — endereços do site: `Home` (landing), `Calcular`,
   `Projetos`, `Relatos`, `Conta` e `Privacy`. Todos renderizam a mesma
   experiência (`FluiExperience.tsx`): a calculadora é um componente só,

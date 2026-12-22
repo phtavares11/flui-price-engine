@@ -167,3 +167,210 @@ describe("validação", () => {
     ).toThrow();
   });
 });
+import type { EstimativaVideosCurtosInput } from "./types";
+
+const curtoSimples: EstimativaVideosCurtosInput = {
+  categoria: "videos-curtos",
+  origem: "original",
+  quantidadeVideos: 1,
+  duracaoSegundos: 30,
+  material: "organizado",
+  gancho: "pronto",
+  repeticao: "unico",
+  legenda: "simples",
+  broll: "nenhum",
+  motion: "simples",
+  audio: "basico",
+  cor: "simples",
+  revisoes: 1,
+  cliente: "criador-comecando",
+  cadenciaEntrega: "tudo-junto",
+  prazoDias: null,
+  extras: [],
+};
+
+const curtoTipico: EstimativaVideosCurtosInput = {
+  ...curtoSimples,
+  duracaoSegundos: 45,
+  material: "parcial",
+  gancho: "topicos",
+  legenda: "animada",
+  broll: "fornecido",
+  audio: "moderado",
+  revisoes: 2,
+  cliente: "canal-estabelecido",
+};
+
+describe("vídeos curtos — cenários dourados A–G", () => {
+  it("A — simples avulso: 1,7h → 60/90/150", () => {
+    const r = estimarPreco(curtoSimples);
+    expect(r.horas.central).toBeCloseTo(1.7, 1);
+    expect(r.precos).toEqual({
+      economia: 60,
+      equilibrio: 90,
+      experiencia: 150,
+    });
+    expect(r.configVersao).toBe("videos-curtos@0.1.0-beta");
+  });
+
+  it("B — típico avulso: 2,6h → 100/160/250", () => {
+    const r = estimarPreco(curtoTipico);
+    expect(r.horas.central).toBeCloseTo(2.6, 1);
+    expect(r.precos).toEqual({
+      economia: 100,
+      equilibrio: 160,
+      experiencia: 250,
+    });
+  });
+
+  it("C — corte de podcast: 2,7h → 110/170/270", () => {
+    const r = estimarPreco({
+      ...curtoTipico,
+      origem: "corte",
+      duracaoSegundos: 60,
+      material: "organizado",
+      gancho: "editor",
+      broll: "nenhum",
+    });
+    expect(r.horas.central).toBeCloseTo(2.7, 1);
+    expect(r.precos).toEqual({
+      economia: 110,
+      equilibrio: 170,
+      experiencia: 270,
+    });
+  });
+
+  it("D — marca elaborado: 3,9h → 170/270/440", () => {
+    const r = estimarPreco({
+      ...curtoTipico,
+      duracaoSegundos: 60,
+      material: "desorganizado",
+      gancho: "editor",
+      broll: "editor-busca",
+      motion: "elaborado",
+      audio: "completo",
+      cor: "look",
+      revisoes: 3,
+      cliente: "empresa-comercial",
+    });
+    expect(r.horas.central).toBeCloseTo(3.9, 1);
+    expect(r.precos).toEqual({
+      economia: 170,
+      equilibrio: 270,
+      experiencia: 440,
+    });
+  });
+
+  it("E — pacote de 12 simples: 14,5h → 510/800/1310", () => {
+    const r = estimarPreco({
+      ...curtoSimples,
+      quantidadeVideos: 12,
+      repeticao: "template",
+    });
+    expect(r.horas.central).toBeCloseTo(14.5, 1);
+    expect(r.precos).toEqual({
+      economia: 510,
+      equilibrio: 800,
+      experiencia: 1310,
+    });
+    expect(r.precosPorVideo?.equilibrio).toBe(67);
+  });
+
+  it("F — pacote de 12 típicos: 22,7h → 870/1370/2250", () => {
+    const r = estimarPreco({
+      ...curtoTipico,
+      quantidadeVideos: 12,
+      repeticao: "template",
+    });
+    expect(r.horas.central).toBeCloseTo(22.7, 1);
+    expect(r.precos).toEqual({
+      economia: 870,
+      equilibrio: 1370,
+      experiencia: 2250,
+    });
+    expect(r.precosPorVideo?.equilibrio).toBe(114);
+    expect(r.horasPorVideo).toBeCloseTo(1.89, 2);
+  });
+
+  it("G — pacote de 30 cortes: 53,9h → 2100/3250/5350", () => {
+    const r = estimarPreco({
+      ...curtoTipico,
+      origem: "corte",
+      quantidadeVideos: 30,
+      duracaoSegundos: 60,
+      material: "organizado",
+      gancho: "editor",
+      repeticao: "template",
+      broll: "nenhum",
+    });
+    expect(r.horas.central).toBeCloseTo(53.9, 1);
+    expect(r.precos).toEqual({
+      economia: 2100,
+      equilibrio: 3250,
+      experiencia: 5350,
+    });
+    expect(r.precosPorVideo?.equilibrio).toBe(108);
+  });
+});
+
+describe("vídeos curtos — invariantes e validação", () => {
+  it("lote com template custa menos que repetir o avulso, sem colapsar a faixa", () => {
+    const avulso = estimarPreco(curtoTipico);
+    const lote = estimarPreco({
+      ...curtoTipico,
+      quantidadeVideos: 12,
+      repeticao: "template",
+    });
+    expect(lote.precos.equilibrio).toBeLessThan(avulso.precos.equilibrio * 12);
+    expect(lote.precos.economia).toBeLessThan(lote.precos.equilibrio);
+    expect(lote.precos.equilibrio).toBeLessThan(lote.precos.experiencia);
+    expect(lote.horas.central).toBeGreaterThanOrEqual(1.5);
+  });
+
+  it("quantidade, duração e complexidade não reduzem o preço", () => {
+    const um = estimarPreco(curtoTipico);
+    const doze = estimarPreco({
+      ...curtoTipico,
+      quantidadeVideos: 12,
+      repeticao: "template",
+    });
+    const maisLongo = estimarPreco({ ...curtoTipico, duracaoSegundos: 90 });
+    const elaborado = estimarPreco({ ...curtoTipico, motion: "elaborado" });
+    expect(doze.precos.equilibrio).toBeGreaterThan(um.precos.equilibrio);
+    expect(maisLongo.precos.equilibrio).toBeGreaterThanOrEqual(
+      um.precos.equilibrio
+    );
+    expect(elaborado.precos.equilibrio).toBeGreaterThanOrEqual(
+      um.precos.equilibrio
+    );
+  });
+
+  it("cadência mensal não vira urgência quando o prazo acompanha a cadência", () => {
+    const r = estimarPreco({
+      ...curtoTipico,
+      quantidadeVideos: 12,
+      repeticao: "template",
+      cadenciaEntrega: "ao-longo-do-mes",
+      prazoDias: 30,
+    });
+    expect(r.urgencia?.adicionalPercentual).toBe(0);
+  });
+
+  it("rejeita quantidade, duração e extras inválidos", () => {
+    expect(() =>
+      estimarPreco({ ...curtoSimples, quantidadeVideos: 0 })
+    ).toThrow();
+    expect(() =>
+      estimarPreco({ ...curtoSimples, quantidadeVideos: 61 })
+    ).toThrow();
+    expect(() =>
+      estimarPreco({ ...curtoSimples, quantidadeVideos: 1.5 })
+    ).toThrow();
+    expect(() =>
+      estimarPreco({ ...curtoSimples, duracaoSegundos: 181 })
+    ).toThrow();
+    expect(() =>
+      estimarPreco({ ...curtoSimples, extras: ["publicacao" as never] })
+    ).toThrow();
+  });
+});

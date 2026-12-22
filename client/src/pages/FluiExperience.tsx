@@ -4,9 +4,9 @@
 // calculadora livre; quem está logado calcula em /calcular sem voltar à
 // landing; projetos, relatos e conta têm páginas próprias. O componente
 // da calculadora é o mesmo nos dois lugares — nada de motor duplicado.
-// Motor v2 (client/src/lib/pricing): só YouTube longform nesta fase.
+// Motor v2 (client/src/lib/pricing): YouTube longo e vídeos curtos.
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import {
   ArrowDownRight,
   ArrowLeft,
@@ -68,32 +68,44 @@ import AccountSections from "@/components/flui/AccountSections";
 import {
   HERO_IMAGE,
   LOGO_IMAGE,
+  YOUTUBE_IMAGE,
+  answersFromInput,
   audioLabels,
   brollLabels,
+  cadenciaLabels,
+  categoriaLabels,
+  clienteCurtoLabels,
   clienteLabels,
   confiancaLabels,
   corLabels,
+  extraCurtoLabels,
   extraLabels,
   formatCurrency,
   formatDate,
   formatHours,
+  ganchoLabels,
   initialAnswers,
   isSavedProject,
+  legendaLabels,
   materialLabels,
   motionLabels,
+  origemCurtoLabels,
+  repeticaoLabels,
   roteiroLabels,
   volumeLabels,
   type WizardAnswers,
 } from "@/components/flui/flui-format";
 import {
   estimarPreco,
+  type Categoria,
   type EstimativaInput,
   type EstimativaResult,
   type Extra,
+  type ExtraCurto,
 } from "@/lib/pricing";
 
-// 0 = intro, 1–7 = wizard, 8 = processando, 9 = prévia do resultado
-type Step = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+// 0 = intro, 1–7 = wizard (curtos usa 1–6), 8 = processando, 9 = resultado
+type Step = number;
 
 type ChoiceOption<T extends string> = { value: T; label: string; detail: string };
 
@@ -322,20 +334,7 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
       window.sessionStorage.removeItem("flui-abrir-resultado");
       const salvo = JSON.parse(bruto) as SavedProject;
       if (!isSavedProject(salvo)) return;
-      setAnswers({
-        duracaoMinutos: salvo.answers.duracaoMinutos,
-        material: salvo.answers.material,
-        volumeBruto: salvo.answers.volumeBruto,
-        roteiro: salvo.answers.roteiro,
-        broll: salvo.answers.broll,
-        motion: salvo.answers.motion,
-        cor: salvo.answers.cor,
-        audio: salvo.answers.audio,
-        revisoes: salvo.answers.revisoes,
-        cliente: salvo.answers.cliente,
-        extras: salvo.answers.extras,
-        prazoDias: salvo.answers.prazoDias ?? undefined,
-      });
+      setAnswers(answersFromInput(salvo.answers));
       setLastInput(salvo.answers);
       setResult(salvo.result);
       setStep(9);
@@ -344,11 +343,14 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
     }
   }, [pagina]);
 
+  const totalSteps = answers.categoria === "videos-curtos" ? 6 : 7;
   const progress = useMemo(() => {
     if (step === 0) return 0;
     if (step >= 8) return 100;
-    return Math.round((step / 7) * 100);
-  }, [step]);
+    // A linha liga os centros das bolas: na etapa 1 ela ainda não avançou,
+    // e só chega ao fim na última etapa. Sem isso, o azul invade a próxima bola.
+    return ((step - 1) / (totalSteps - 1)) * 100;
+  }, [step, totalSteps]);
 
   const scrollTo = (id: string) => {
     setMenuOpen(false);
@@ -415,6 +417,23 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
     setStepError("");
   };
 
+  const chooseCategoria = (categoria: Categoria) => {
+    setAnswers((current) => ({ ...current, categoria }));
+    setResult(null);
+    setLastInput(null);
+    setStepError("");
+  };
+
+  const toggleExtraCurto = (extra: ExtraCurto) => {
+    setAnswers((current) => ({
+      ...current,
+      extrasCurtos: current.extrasCurtos.includes(extra)
+        ? current.extrasCurtos.filter((item) => item !== extra)
+        : [...current.extrasCurtos, extra],
+    }));
+    setStepError("");
+  };
+
   const toggleExtra = (extra: Extra) => {
     setAnswers((current) => ({
       ...current,
@@ -426,28 +445,89 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
   };
 
   const validateStep = (): string => {
+    if (answers.categoria === "videos-curtos") {
+      switch (step) {
+        case 1:
+          if (!answers.origem)
+            return "Conte de onde vem o material para continuar.";
+          if (
+            !answers.quantidadeVideos ||
+            answers.quantidadeVideos < 1 ||
+            answers.quantidadeVideos > 60
+          )
+            return "Informe uma quantidade entre 1 e 60 vídeos.";
+          if (
+            !answers.duracaoSegundos ||
+            answers.duracaoSegundos < 5 ||
+            answers.duracaoSegundos > 180
+          )
+            return "Informe uma duração média entre 5 e 180 segundos.";
+          return "";
+        case 2:
+          if (!answers.material)
+            return "Conte como está o material para continuar.";
+          if (!answers.gancho)
+            return "Informe como fica a ideia e o gancho para continuar.";
+          if ((answers.quantidadeVideos ?? 1) > 1 && !answers.repeticao)
+            return "Informe se os vídeos seguem série ou template.";
+          return "";
+        case 3:
+          if (!answers.legenda)
+            return "Informe o tipo de legenda para continuar.";
+          if (!answers.motion)
+            return "Informe o nível de motion para continuar.";
+          if (!answers.broll)
+            return "Informe como fica o b-roll para continuar.";
+          return "";
+        case 4:
+          if (!answers.audio)
+            return "Informe o tratamento de áudio para continuar.";
+          if (!answers.cor)
+            return "Informe o tratamento de cor para continuar.";
+          return "";
+        case 5:
+          if (!answers.cliente)
+            return "Informe para quem são os vídeos para continuar.";
+          if (answers.prazoDias !== undefined && answers.prazoDias < 1)
+            return "Informe um prazo de pelo menos 1 dia ou deixe sem prazo.";
+          return "";
+        default:
+          return "";
+      }
+    }
+
     switch (step) {
       case 1:
-        if (!answers.duracaoMinutos || answers.duracaoMinutos < 1 || answers.duracaoMinutos > 240)
+        if (
+          !answers.duracaoMinutos ||
+          answers.duracaoMinutos < 1 ||
+          answers.duracaoMinutos > 240
+        )
           return "Informe uma duração entre 1 e 240 minutos.";
         return "";
       case 2:
-        if (!answers.material) return "Conte como está o material bruto para continuar.";
-        if (!answers.volumeBruto) return "Informe quanto material bruto existe (pode ser “não sei”).";
+        if (!answers.material)
+          return "Conte como está o material bruto para continuar.";
+        if (!answers.volumeBruto)
+          return "Informe quanto material bruto existe (pode ser “não sei”).";
         return "";
       case 3:
-        if (!answers.roteiro) return "Informe se o vídeo tem roteiro para continuar.";
+        if (!answers.roteiro)
+          return "Informe se o vídeo tem roteiro para continuar.";
         if (!answers.broll) return "Informe como fica o b-roll para continuar.";
         return "";
       case 4:
-        if (!answers.motion) return "Informe o nível de motion graphics para continuar.";
+        if (!answers.motion)
+          return "Informe o nível de motion graphics para continuar.";
         if (!answers.cor) return "Informe o tratamento de cor para continuar.";
         return "";
       case 5:
-        if (!answers.audio) return "Informe o tratamento de áudio para continuar.";
+        if (!answers.audio)
+          return "Informe o tratamento de áudio para continuar.";
         return "";
       case 6:
-        if (!answers.cliente) return "Informe para quem é o vídeo para continuar.";
+        if (!answers.cliente)
+          return "Informe para quem é o vídeo para continuar.";
         return "";
       case 7:
         if (answers.prazoDias !== undefined && answers.prazoDias < 1)
@@ -459,8 +539,67 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
   };
 
   const buildInput = (prazoDias: number | null): EstimativaInput | null => {
-    const { duracaoMinutos, material, volumeBruto, roteiro, broll, motion, cor, audio, cliente } =
-      answers;
+    if (answers.categoria === "videos-curtos") {
+      const {
+        origem,
+        quantidadeVideos,
+        duracaoSegundos,
+        material,
+        gancho,
+        legenda,
+        broll,
+        motion,
+        cor,
+        audio,
+        cliente,
+      } = answers;
+      if (
+        !origem ||
+        !quantidadeVideos ||
+        !duracaoSegundos ||
+        !material ||
+        !gancho ||
+        !legenda ||
+        !broll ||
+        !motion ||
+        !cor ||
+        !audio ||
+        !cliente
+      )
+        return null;
+      return {
+        categoria: "videos-curtos",
+        origem,
+        quantidadeVideos,
+        duracaoSegundos,
+        material,
+        gancho,
+        repeticao:
+          quantidadeVideos === 1 ? "unico" : (answers.repeticao ?? "unico"),
+        legenda,
+        broll,
+        motion,
+        audio,
+        cor,
+        revisoes: answers.revisoes,
+        cliente,
+        cadenciaEntrega: answers.cadenciaEntrega,
+        prazoDias,
+        extras: answers.extrasCurtos,
+      };
+    }
+
+    const {
+      duracaoMinutos,
+      material,
+      volumeBruto,
+      roteiro,
+      broll,
+      motion,
+      cor,
+      audio,
+      cliente,
+    } = answers;
     if (
       !duracaoMinutos ||
       !material ||
@@ -504,8 +643,11 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
       setResult(estimarPreco(input));
       setStep(9);
       window.setTimeout(
-        () => document.getElementById("resultado")?.scrollIntoView({ behavior: "smooth", block: "start" }),
-        80,
+        () =>
+          document
+            .getElementById("resultado")
+            ?.scrollIntoView({ behavior: "smooth", block: "start" }),
+        80
       );
     }, 1000);
   };
@@ -517,21 +659,21 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
       return;
     }
     setStepError("");
-    if (step === 7) {
+    if (step === totalSteps) {
       finishCalculation(answers.prazoDias ?? null);
       return;
     }
-    setStep((current) => (current + 1) as Step);
+    setStep(current => current + 1);
   };
 
   const previousStep = () => {
     setStepError("");
-    if (step > 1 && step <= 7) setStep((current) => (current - 1) as Step);
+    if (step > 1 && step <= totalSteps) setStep(current => current - 1);
     else if (step === 1) setStep(0);
   };
 
   const skipDeadline = () => {
-    setAnswers((current) => ({ ...current, prazoDias: undefined }));
+    setAnswers(current => ({ ...current, prazoDias: undefined }));
     setStepError("");
     finishCalculation(null);
   };
@@ -913,7 +1055,7 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
         <div className="hero-copy">
           <p className="eyebrow"><span className="eyebrow-dot" />FLUI PRICE ENGINE / MVP</p>
           <h1>DESCUBRA O<br /><em>VALOR</em> DO SEU<br />PROJETO.</h1>
-          <p className="hero-deck">Uma estimativa inteligente para contratar edição de vídeo com mais clareza, antes de publicar na FLUI — começando por vídeos de YouTube.</p>
+          <p className="hero-deck">Uma estimativa inteligente para contratar edição de vídeo com mais clareza, antes de publicar na FLUI — para YouTube longo e vídeos curtos.</p>
           <div className="hero-signals">
             <span><Sparkles size={16} strokeWidth={1.7} />Estimativa beta transparente</span>
             <span><Clock3 size={16} strokeWidth={1.7} />Resultado em tempo real</span>
@@ -932,9 +1074,9 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
         <div className="section-index"><span>02</span><span>POR QUE FLUI</span></div>
         <div className="manifesto-grid">
           <div><p className="kicker">NÃO É SÓ SOBRE DURAÇÃO.</p><h2>O tamanho de um projeto aparece nos detalhes.</h2></div>
-          <div className="manifesto-side"><p>Quanto custa um vídeo não depende apenas de quantos minutos ele terá. A FLUI transforma características do trabalho em uma leitura simples de esforço — sem fórmulas genéricas de hora × minuto. Nesta primeira fase, começando por vídeos de YouTube.</p><button className="line-button" onClick={beginCalculator}>Entender meu projeto <ArrowRight size={17} /></button></div>
+          <div className="manifesto-side"><p>Quanto custa um vídeo não depende apenas de quantos minutos ele terá. A FLUI transforma características do trabalho em uma leitura simples de esforço — sem fórmulas genéricas de hora × minuto. Nesta primeira fase, para YouTube longo e vídeos curtos.</p><button className="line-button" onClick={beginCalculator}>Entender meu projeto <ArrowRight size={17} /></button></div>
         </div>
-        <div className="process-strip"><div className="process-item"><span>01</span><strong>7 etapas</strong><small>sobre o projeto</small></div><div className="process-connector" /><div className="process-item"><span>02</span><strong>Esforço</strong><small>horas por etapa</small></div><div className="process-connector" /><div className="process-item process-accent"><span>03</span><strong>Faixa de preço</strong><small>orientativa e clara</small></div></div>
+        <div className="process-strip"><div className="process-item"><span>01</span><strong>6–7 etapas</strong><small>sobre o projeto</small></div><div className="process-connector" /><div className="process-item"><span>02</span><strong>Esforço</strong><small>horas por etapa</small></div><div className="process-connector" /><div className="process-item process-accent"><span>03</span><strong>Faixa de preço</strong><small>orientativa e clara</small></div></div>
       </section>
 
       </>}
@@ -946,20 +1088,31 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
 
         <div className="wizard-shell">
           <div className="wizard-rail">
-            <div className="wizard-rail-top"><span>FLUI / ENGINE</span><span>{step >= 9 ? "RESULTADO" : step === 8 ? "PROCESSANDO" : step === 0 ? "INTRO" : `${step.toString().padStart(2, "0")} / 07`}</span></div>
-            <div className="progress-rail-body"><div className="progress-track"><div className="progress-fill" style={{ transform: `scaleX(${progress / 100})` }} /></div><div className="progress-steps">{[1, 2, 3, 4, 5, 6, 7].map((item) => <span key={item} className={step >= item ? "active" : ""}>{item.toString().padStart(2, "0")}</span>)}</div></div>
-            <div className="wizard-rail-bottom"><span>ESTIMATIVA BETA</span><span>01 — 07</span></div>
+            <div className="wizard-rail-top"><span>FLUI / ENGINE</span><span>{step >= 9 ? "RESULTADO" : step === 8 ? "PROCESSANDO" : step === 0 ? "INTRO" : `${step.toString().padStart(2, "0")} / ${totalSteps.toString().padStart(2, "0")}`}</span></div>
+            <div className="progress-rail-body"><div className="progress-track"><div className="progress-fill" style={{ "--progress": progress / 100 } as CSSProperties} /></div><div className="progress-steps">{Array.from({ length: totalSteps }, (_, index) => index + 1).map((item) => <span key={item} className={step >= item ? "active" : ""} aria-current={step === item ? "step" : undefined}>{item.toString().padStart(2, "0")}</span>)}</div></div>
+            <div className="wizard-rail-bottom"><span>ESTIMATIVA BETA</span><span>01 — {totalSteps.toString().padStart(2, "0")}</span></div>
           </div>
 
           <div className="wizard-content">
-            {step === 0 && <div className="wizard-intro step-enter"><p className="eyebrow">COMECE POR AQUI</p><h3>NÃO SABE QUANTO<br /><em>COBRAR</em> OU PAGAR<br />POR UM VÍDEO?</h3><p>Responda 7 etapas rápidas sobre o escopo — começando por vídeos de YouTube — e veja uma faixa de preço orientativa, baseada em horas de trabalho por etapa, não em fórmulas genéricas.</p><button className="primary-button" onClick={() => setStep(1)}>Começar <ArrowRight size={18} /></button><div className="intro-footnote"><Zap size={15} /> {authUser ? "Você está na sua conta: salve o projeto ao final." : "Sem login. Leva menos de 2 minutos."}</div><button className="help-link" onClick={() => setHowItWorksOpen(true)}><CircleHelp size={16} />Como a estimativa funciona</button></div>}
+            {step === 0 && <div className="wizard-intro step-enter"><p className="eyebrow">COMECE POR AQUI</p><h3>NÃO SABE QUANTO<br /><em>COBRAR</em> OU PAGAR<br />POR UM VÍDEO?</h3><p>Escolha o formato e responda etapas rápidas sobre o escopo. A faixa é orientativa e baseada em horas de trabalho por etapa, não em fórmulas genéricas.</p>
+              <div className="category-selector" role="group" aria-label="Tipo de vídeo">
+                <button type="button" className={`category-option category-option-youtube ${answers.categoria === "youtube-longform" ? "selected" : ""}`} onClick={() => chooseCategoria("youtube-longform")} aria-pressed={answers.categoria === "youtube-longform"}>
+                  <span className="category-option-media" aria-hidden="true"><img src={YOUTUBE_IMAGE} alt="" /></span>
+                  <span className="category-option-copy"><span className="category-option-number">01 · 16:9</span><strong>YouTube longo</strong><small>Vídeo de canal, em minutos</small><span className="category-option-arrow" aria-hidden="true">{answers.categoria === "youtube-longform" ? <Check size={17} /> : <ArrowUpRight size={17} />}</span></span>
+                </button>
+                <button type="button" className={`category-option category-option-short ${answers.categoria === "videos-curtos" ? "selected" : ""}`} onClick={() => chooseCategoria("videos-curtos")} aria-pressed={answers.categoria === "videos-curtos"}>
+                  <span className="category-option-media" aria-hidden="true"><img src={HERO_IMAGE} alt="" /></span>
+                  <span className="category-option-copy"><span className="category-option-number">02 · 9:16</span><strong>Vídeos curtos</strong><small>Reels, Shorts e TikTok, avulso ou pacote</small><span className="category-option-arrow" aria-hidden="true">{answers.categoria === "videos-curtos" ? <Check size={17} /> : <ArrowUpRight size={17} />}</span></span>
+                </button>
+              </div>
+              <button className="primary-button" onClick={() => setStep(1)}>Começar {answers.categoria === "videos-curtos" ? "vídeos curtos" : "YouTube longo"} <ArrowRight size={18} /></button><div className="intro-footnote"><Zap size={15} /> {authUser ? "Você está na sua conta: salve o projeto ao final." : "Sem login. Leva menos de 2 minutos."}</div><button className="help-link" onClick={() => setHowItWorksOpen(true)}><CircleHelp size={16} />Como a estimativa funciona</button></div>}
 
-            {step >= 1 && step <= 7 && <div className="wizard-question step-enter" key={step}>
-              <div className="question-top"><p className="eyebrow">ETAPA {step} / 07</p><button className="back-link" onClick={previousStep}><ArrowLeft size={15} />Voltar</button></div>
+            {step >= 1 && step <= totalSteps && <div className="wizard-question step-enter" key={`${answers.categoria}-${step}`}>
+              <div className="question-top"><p className="eyebrow">{categoriaLabels[answers.categoria].toUpperCase()} · ETAPA {step} / {totalSteps.toString().padStart(2, "0")}</p><button className="back-link" onClick={previousStep}><ArrowLeft size={15} />Voltar</button></div>
 
-              {step === 1 && <><h3>QUANTO TEMPO VAI DURAR<br />O VÍDEO PRONTO?</h3><p className="question-help">Considere o vídeo final publicado no YouTube, não a quantidade de material bruto.</p><div className="duration-chips">{[{ label: "Vídeo curto", sub: "até 5 min", value: 5 }, { label: "Vídeo padrão", sub: "5–10 min", value: 8 }, { label: "Vídeo de canal", sub: "10–15 min", value: 12 }, { label: "Vídeo longo", sub: "15–25 min", value: 20 }, { label: "Vídeo extenso", sub: "25 min+", value: 30 }].map((item) => <button key={item.value} className={answers.duracaoMinutos === item.value ? "duration-chip selected" : "duration-chip"} onClick={() => choose("duracaoMinutos", item.value)}><strong>{item.label}</strong><small>{item.sub}</small><span>{item.value}<i>min</i></span></button>)}</div><label className="exact-duration"><span>Ou digite a duração exata:</span><div><input type="number" min="1" max="240" value={answers.duracaoMinutos ?? ""} onChange={(event) => choose("duracaoMinutos", event.target.value ? Number(event.target.value) : undefined)} aria-label="Duração exata em minutos" /><span>minutos</span></div></label></>}
+              {answers.categoria === "youtube-longform" && step === 1 && <><h3>QUANTO TEMPO VAI DURAR<br />O VÍDEO PRONTO?</h3><p className="question-help">Considere o vídeo final publicado no YouTube, não a quantidade de material bruto.</p><div className="duration-chips">{[{ label: "Vídeo enxuto", sub: "até 5 min", value: 5 }, { label: "Vídeo padrão", sub: "5–10 min", value: 8 }, { label: "Vídeo de canal", sub: "10–15 min", value: 12 }, { label: "Vídeo longo", sub: "15–25 min", value: 20 }, { label: "Vídeo extenso", sub: "25 min+", value: 30 }].map((item) => <button key={item.value} className={answers.duracaoMinutos === item.value ? "duration-chip selected" : "duration-chip"} onClick={() => choose("duracaoMinutos", item.value)}><strong>{item.label}</strong><small>{item.sub}</small><span>{item.value}<i>min</i></span></button>)}</div><label className="exact-duration"><span>Ou digite a duração exata:</span><div><input type="number" min="1" max="240" value={answers.duracaoMinutos ?? ""} onChange={(event) => choose("duracaoMinutos", event.target.value ? Number(event.target.value) : undefined)} aria-label="Duração exata em minutos" /><span>minutos</span></div></label></>}
 
-              {step === 2 && <><h3>COMO ESTÁ<br />O MATERIAL?</h3><p className="question-help">O ponto de partida muda o esforço de organização e seleção.</p>
+              {answers.categoria === "youtube-longform" && step === 2 && <><h3>COMO ESTÁ<br />O MATERIAL?</h3><p className="question-help">O ponto de partida muda o esforço de organização e seleção.</p>
                 <ChoiceGroup subtitle="Estado do material bruto" selected={answers.material} onSelect={(value) => choose("material", value)} options={[
                   { value: "organizado", label: materialLabels.organizado, detail: "Já selecionado, com nomes e pastas claras." },
                   { value: "parcial", label: materialLabels.parcial, detail: "Existe, mas precisa de algum trabalho de triagem." },
@@ -972,7 +1125,7 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
                   { value: "nao-sei", label: volumeLabels["nao-sei"], detail: "Sem problema: a estimativa indica confiança menor." },
                 ]} /></>}
 
-              {step === 3 && <><h3>ROTEIRO<br />E B-ROLL</h3><p className="question-help">Quem constrói a narrativa e quem busca as imagens de apoio.</p>
+              {answers.categoria === "youtube-longform" && step === 3 && <><h3>ROTEIRO<br />E B-ROLL</h3><p className="question-help">Quem constrói a narrativa e quem busca as imagens de apoio.</p>
                 <ChoiceGroup subtitle="O vídeo tem roteiro?" selected={answers.roteiro} onSelect={(value) => choose("roteiro", value)} options={[
                   { value: "fechado", label: roteiroLabels.fechado, detail: "Texto e estrutura definidos antes da edição." },
                   { value: "topicos", label: roteiroLabels.topicos, detail: "Estrutura em tópicos; o editor monta a ordem." },
@@ -984,7 +1137,7 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
                   { value: "editor-busca", label: brollLabels["editor-busca"], detail: "O editor pesquisa e seleciona as imagens." },
                 ]} /></>}
 
-              {step === 4 && <><h3>MOTION<br />E COR</h3><p className="question-help">Elementos animados e o acabamento visual do vídeo.</p>
+              {answers.categoria === "youtube-longform" && step === 4 && <><h3>MOTION<br />E COR</h3><p className="question-help">Elementos animados e o acabamento visual do vídeo.</p>
                 <ChoiceGroup subtitle="Motion graphics e animações?" selected={answers.motion} onSelect={(value) => choose("motion", value)} options={[
                   { value: "nenhum", label: motionLabels.nenhum, detail: "Só cortes e transições simples." },
                   { value: "simples", label: motionLabels.simples, detail: "Títulos, lower thirds e zooms." },
@@ -996,7 +1149,7 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
                   { value: "look", label: corLabels.look, detail: "Identidade visual de cor elaborada." },
                 ]} /></>}
 
-              {step === 5 && <><h3>ÁUDIO<br />E REVISÕES</h3><p className="question-help">O acabamento sonoro e quantas rodadas de ajuste estão inclusas.</p>
+              {answers.categoria === "youtube-longform" && step === 5 && <><h3>ÁUDIO<br />E REVISÕES</h3><p className="question-help">O acabamento sonoro e quantas rodadas de ajuste estão inclusas.</p>
                 <ChoiceGroup subtitle="Tratamento de áudio?" selected={answers.audio} onSelect={(value) => choose("audio", value)} options={[
                   { value: "basico", label: audioLabels.basico, detail: "Limpeza e volume da voz, sem trilha elaborada." },
                   { value: "moderado", label: audioLabels.moderado, detail: "Trilha e efeitos sonoros encaixados e ajustados." },
@@ -1007,7 +1160,7 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
                   <div className="duration-chips duration-chips-revisoes">{([1, 2, 3] as const).map((value) => <button key={value} type="button" className={answers.revisoes === value ? "duration-chip selected" : "duration-chip"} onClick={() => choose("revisoes", value)} aria-pressed={answers.revisoes === value}><strong>{value} {value === 1 ? "rodada" : "rodadas"}</strong><small>{value === 2 ? "padrão de mercado" : value === 1 ? "escopo fechado" : "mais margem de ajuste"}</small><span>{value}<i>×</i></span></button>)}</div>
                 </div></>}
 
-              {step === 6 && <><h3>PARA QUEM<br />É O VÍDEO?</h3><p className="question-help">O uso do vídeo ajusta a referência — com teto, sem multiplicador abusivo.</p>
+              {answers.categoria === "youtube-longform" && step === 6 && <><h3>PARA QUEM<br />É O VÍDEO?</h3><p className="question-help">O uso do vídeo ajusta a referência — com teto, sem multiplicador abusivo.</p>
                 <ChoiceGroup subtitle="Tipo de cliente" selected={answers.cliente} onSelect={(value) => choose("cliente", value)} options={[
                   { value: "criador-comecando", label: clienteLabels["criador-comecando"], detail: "Canal pequeno, construindo audiência." },
                   { value: "canal-estabelecido", label: clienteLabels["canal-estabelecido"], detail: "Canal com receita e cadência de publicação." },
@@ -1030,15 +1183,113 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
                   </div>
                 </div></>}
 
-              {step === 7 && <><h3>EM QUANTOS DIAS<br />ESSE VÍDEO PRECISA<br />FICAR PRONTO?</h3><p className="question-help">Opcional — pule se ainda não souber. Um prazo curto pode incluir um adicional de urgência, sempre nomeado no resultado.</p><label className="deadline-input"><span>Prazo solicitado</span><div><input type="number" min="1" placeholder="—" value={answers.prazoDias ?? ""} onChange={(event) => choose("prazoDias", event.target.value ? Number(event.target.value) : undefined)} aria-label="Prazo solicitado em dias" /><span>dias</span></div></label><div className="question-actions"><button className="primary-button" onClick={nextStep}>Ver estimativa <ArrowRight size={18} /></button><button className="skip-button" onClick={skipDeadline}>Pular esta etapa <ChevronDown size={16} /></button></div></>}
+              {answers.categoria === "youtube-longform" && step === 7 && <><h3>EM QUANTOS DIAS<br />ESSE VÍDEO PRECISA<br />FICAR PRONTO?</h3><p className="question-help">Opcional — pule se ainda não souber. Um prazo curto pode incluir um adicional de urgência, sempre nomeado no resultado.</p><label className="deadline-input"><span>Prazo solicitado</span><div><input type="number" min="1" placeholder="—" value={answers.prazoDias ?? ""} onChange={(event) => choose("prazoDias", event.target.value ? Number(event.target.value) : undefined)} aria-label="Prazo solicitado em dias" /><span>dias</span></div></label><div className="question-actions"><button className="primary-button" onClick={nextStep}>Ver estimativa <ArrowRight size={18} /></button><button className="skip-button" onClick={skipDeadline}>Pular esta etapa <ChevronDown size={16} /></button></div></>}
+
+              {answers.categoria === "videos-curtos" && step === 1 && <><h3>O QUE VAMOS<br />PRECIFICAR?</h3><p className="question-help">Reels, Shorts ou TikTok: avulso ou pacote. Quantidade e origem mudam o trabalho de verdade.</p>
+                <ChoiceGroup subtitle="De onde vem o material?" selected={answers.origem} onSelect={(value) => choose("origem", value)} options={[
+                  { value: "original", label: origemCurtoLabels.original, detail: "Gravado já pensando no formato vertical curto." },
+                  { value: "corte", label: origemCurtoLabels.corte, detail: "O editor encontra os melhores momentos." },
+                  { value: "adaptacao", label: origemCurtoLabels.adaptacao, detail: "Reaproveitar um conteúdo que já existe." },
+                ]} />
+                <div className="question-group">
+                  <p className="question-subtitle">Quantos vídeos?</p>
+                  <div className="duration-chips quantity-chips">{[1, 4, 8, 12, 20, 30].map((value) => <button key={value} type="button" className={answers.quantidadeVideos === value ? "duration-chip selected" : "duration-chip"} onClick={() => choose("quantidadeVideos", value)} aria-pressed={answers.quantidadeVideos === value}><strong>{value === 1 ? "Avulso" : "Pacote"}</strong><small>{value === 1 ? "um vídeo" : "vídeos no lote"}</small><span>{value}<i>×</i></span></button>)}</div>
+                  <label className="exact-duration"><span>Ou digite a quantidade exata:</span><div><input type="number" inputMode="numeric" min="1" max="60" value={answers.quantidadeVideos ?? ""} onChange={(event) => choose("quantidadeVideos", event.target.value ? Number(event.target.value) : undefined)} aria-label="Quantidade exata de vídeos" /><span>vídeos</span></div></label>
+                </div>
+                <div className="question-group">
+                  <p className="question-subtitle">Duração média de cada vídeo pronto</p>
+                  <div className="duration-chips quantity-chips">{[15, 30, 45, 60, 90, 180].map((value) => <button key={value} type="button" className={answers.duracaoSegundos === value ? "duration-chip selected" : "duration-chip"} onClick={() => choose("duracaoSegundos", value)} aria-pressed={answers.duracaoSegundos === value}><strong>{value === 180 ? "Até 3 min" : `${value} segundos`}</strong><small>duração média final</small><span>{value}<i>s</i></span></button>)}</div>
+                </div></>}
+
+              {answers.categoria === "videos-curtos" && step === 2 && <><h3>MATERIAL<br />E IDEIA</h3><p className="question-help">O ponto de partida e quem constrói o gancho dos primeiros segundos.</p>
+                <ChoiceGroup subtitle="Como está o material?" selected={answers.material} onSelect={(value) => choose("material", value)} options={[
+                  { value: "organizado", label: materialLabels.organizado, detail: "Separado e fácil de encontrar." },
+                  { value: "parcial", label: materialLabels.parcial, detail: "Existe, mas precisa de triagem." },
+                  { value: "desorganizado", label: materialLabels.desorganizado, detail: "Muito material solto, sem seleção." },
+                ]} />
+                <ChoiceGroup subtitle="Ideia e gancho" selected={answers.gancho} onSelect={(value) => choose("gancho", value)} options={[
+                  { value: "pronto", label: ganchoLabels.pronto, detail: "A abertura e a estrutura já vêm definidas." },
+                  { value: "topicos", label: ganchoLabels.topicos, detail: "Você traz os tópicos; o editor monta a ordem." },
+                  { value: "editor", label: ganchoLabels.editor, detail: "O editor encontra ou cria a abertura." },
+                ]} />
+                {(answers.quantidadeVideos ?? 1) > 1 && <ChoiceGroup subtitle="Os vídeos se repetem em formato?" selected={answers.repeticao} onSelect={(value) => choose("repeticao", value)} options={[
+                  { value: "unico", label: repeticaoLabels.unico, detail: "Sem reaproveitar identidade ou estrutura." },
+                  { value: "serie", label: repeticaoLabels.serie, detail: "Mesma identidade, conteúdos diferentes." },
+                  { value: "template", label: repeticaoLabels.template, detail: "Formato padronizado para ganhar escala." },
+                ]} />}</>}
+
+              {answers.categoria === "videos-curtos" && step === 3 && <><h3>ACABAMENTO<br />QUE PRENDE</h3><p className="question-help">Legenda, motion e imagens de apoio — o que segura a atenção no feed.</p>
+                <ChoiceGroup subtitle="Legenda" selected={answers.legenda} onSelect={(value) => choose("legenda", value)} options={[
+                  { value: "nenhuma", label: legendaLabels.nenhuma, detail: "Só o vídeo e o áudio." },
+                  { value: "simples", label: legendaLabels.simples, detail: "Legenda limpa, revisada pelo editor." },
+                  { value: "animada", label: legendaLabels.animada, detail: "Palavra a palavra, no ritmo da fala." },
+                ]} />
+                <ChoiceGroup subtitle="Motion e elementos" selected={answers.motion} onSelect={(value) => choose("motion", value)} options={[
+                  { value: "nenhum", label: motionLabels.nenhum, detail: "Só cortes e zooms simples." },
+                  { value: "simples", label: motionLabels.simples, detail: "Títulos, destaques e elementos de retenção." },
+                  { value: "elaborado", label: motionLabels.elaborado, detail: "Animações e gráficos customizados." },
+                ]} />
+                <ChoiceGroup subtitle="B-roll (imagens de apoio)" selected={answers.broll} onSelect={(value) => choose("broll", value)} options={[
+                  { value: "nenhum", label: brollLabels.nenhum, detail: "Só o material principal na tela." },
+                  { value: "fornecido", label: brollLabels.fornecido, detail: "Você entrega; o editor insere." },
+                  { value: "editor-busca", label: brollLabels["editor-busca"], detail: "O editor pesquisa e seleciona." },
+                ]} /></>}
+
+              {answers.categoria === "videos-curtos" && step === 4 && <><h3>ÁUDIO, COR<br />E REVISÕES</h3><p className="question-help">O acabamento final e quantas rodadas de ajuste estão inclusas por vídeo.</p>
+                <ChoiceGroup subtitle="Tratamento de áudio" selected={answers.audio} onSelect={(value) => choose("audio", value)} options={[
+                  { value: "basico", label: audioLabels.basico, detail: "Limpeza e volume da voz." },
+                  { value: "moderado", label: audioLabels.moderado, detail: "Trilha e efeitos encaixados." },
+                  { value: "completo", label: audioLabels.completo, detail: "Design sonoro e mixagem do zero." },
+                ]} />
+                <ChoiceGroup subtitle="Correção de cor" selected={answers.cor} onSelect={(value) => choose("cor", value)} options={[
+                  { value: "nenhuma", label: corLabels.nenhuma, detail: "Só o ajuste mínimo." },
+                  { value: "simples", label: corLabels.simples, detail: "Equilibrar exposição e cor." },
+                  { value: "look", label: corLabels.look, detail: "Identidade visual de cor elaborada." },
+                ]} />
+                <div className="question-group">
+                  <p className="question-subtitle">Revisões inclusas por vídeo</p>
+                  <div className="duration-chips duration-chips-revisoes">{([1, 2, 3] as const).map((value) => <button key={value} type="button" className={answers.revisoes === value ? "duration-chip selected" : "duration-chip"} onClick={() => choose("revisoes", value)} aria-pressed={answers.revisoes === value}><strong>{value} {value === 1 ? "rodada" : "rodadas"}</strong><small>{value === 2 ? "padrão" : value === 1 ? "escopo fechado" : "mais margem"}</small><span>{value}<i>×</i></span></button>)}</div>
+                </div></>}
+
+              {answers.categoria === "videos-curtos" && step === 5 && <><h3>PARA QUEM<br />SÃO OS VÍDEOS?</h3><p className="question-help">O uso ajusta a referência com teto. Prazo e cadência ficam separados, sem multiplicador escondido.</p>
+                <ChoiceGroup subtitle="Tipo de cliente" selected={answers.cliente} onSelect={(value) => choose("cliente", value)} options={[
+                  { value: "criador-comecando", label: clienteCurtoLabels["criador-comecando"], detail: "Perfil pequeno, construindo audiência." },
+                  { value: "canal-estabelecido", label: clienteCurtoLabels["canal-estabelecido"], detail: "Audiência, receita ou cadência de publicação." },
+                  { value: "empresa-comercial", label: clienteCurtoLabels["empresa-comercial"], detail: "Anúncio, campanha ou uso comercial." },
+                ]} />
+                {(answers.quantidadeVideos ?? 1) > 1 && <ChoiceGroup subtitle="Como o lote será entregue?" selected={answers.cadenciaEntrega} onSelect={(value) => choose("cadenciaEntrega", value)} options={[
+                  { value: "tudo-junto", label: cadenciaLabels["tudo-junto"], detail: "Todos os vídeos de uma vez." },
+                  { value: "semanal", label: cadenciaLabels.semanal, detail: "Lotes semanais ao longo do período." },
+                  { value: "ao-longo-do-mes", label: cadenciaLabels["ao-longo-do-mes"], detail: "Entregas distribuídas no mês." },
+                ]} />}
+                <label className="deadline-input"><span>Prazo total <span className="optional">opcional</span></span><div><input type="number" inputMode="numeric" min="1" placeholder="—" value={answers.prazoDias ?? ""} onChange={(event) => choose("prazoDias", event.target.value ? Number(event.target.value) : undefined)} aria-label="Prazo total em dias" /><span>dias</span></div></label></>}
+
+              {answers.categoria === "videos-curtos" && step === 6 && <><h3>EXTRAS<br />OPCIONAIS</h3><p className="question-help">Só marque o que realmente faz parte do escopo. Publicação e estratégia não estão escondidas no preço de edição.</p>
+                <div className="question-group">
+                  <p className="question-subtitle">Extras <span className="optional">pode marcar vários ou nenhum</span></p>
+                  <div className="choice-stack choice-stack-compact">
+                    {([
+                      { value: "capa-personalizada", detail: "Capa pensada para cada vídeo." },
+                      { value: "roteiros-completos", detail: "Roteiro completo de todos os vídeos." },
+                      { value: "versoes-adicionais", detail: "Outro formato, idioma ou versão." },
+                      { value: "arquivos-editaveis", detail: "Projeto aberto para editar depois." },
+                    ] as { value: ExtraCurto; detail: string }[]).map((extra, index) => (
+                      <button key={extra.value} type="button" className={`text-choice ${answers.extrasCurtos.includes(extra.value) ? "selected" : ""}`} onClick={() => toggleExtraCurto(extra.value)} aria-pressed={answers.extrasCurtos.includes(extra.value)}>
+                        <span className="text-choice-number">0{index + 1}</span>
+                        <span><strong>{extraCurtoLabels[extra.value]}</strong><small>{extra.detail}</small></span>
+                        <span className="choice-check">{answers.extrasCurtos.includes(extra.value) ? <Check size={16} /> : <ArrowRight size={16} />}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div></>}
 
               {stepError && <p className="form-error" role="alert">{stepError}</p>}
-              {step !== 7 && <div className="question-actions compact"><button className="primary-button" onClick={nextStep}>Continuar <ArrowRight size={18} /></button></div>}
+              {!(answers.categoria === "youtube-longform" && step === 7) && <div className="question-actions compact"><button className="primary-button" onClick={nextStep}>{step === totalSteps ? "Ver estimativa" : "Continuar"} <ArrowRight size={18} /></button></div>}
             </div>}
 
             {step === 8 && <div className="processing-state step-enter"><div className="processing-orbit"><span /><span /><span /></div><p className="eyebrow">FLUI / ENGINE</p><h3>ANALISANDO<br />O PROJETO<span>...</span></h3><p>Estimando as horas de cada etapa para dimensionar o esforço necessário.</p></div>}
 
-            {step === 9 && result && <div className="result-preview step-enter"><div className="result-preview-kicker"><span>RESULTADO PRONTO · ESTIMATIVA BETA</span><span>07 / 07</span></div><h3>O VALOR DO<br /><em>SEU PROJETO.</em></h3><div className="result-mini"><span>EQUILÍBRIO · PREÇO DE REFERÊNCIA</span><strong>{formatCurrency(result.precos.equilibrio)}</strong></div><div className="result-mini-range"><span>ECONOMIA <b>{formatCurrency(result.precos.economia)}</b></span><span>EXPERIÊNCIA <b>{formatCurrency(result.precos.experiencia)}</b></span><span>HORAS ESTIMADAS <b>≈ {formatHours(result.horas.central)}</b></span></div><button className="primary-button" onClick={() => document.getElementById("resultado")?.scrollIntoView({ behavior: "smooth", block: "start" })}>Ver resultado completo <ArrowDownRight size={18} /></button><button className="line-button" onClick={resetCalculator}><FilePlus2 size={16} />Calcular outro projeto</button></div>}
+            {step === 9 && result && <div className="result-preview step-enter"><div className="result-preview-kicker"><span>RESULTADO PRONTO · ESTIMATIVA BETA</span><span>{totalSteps.toString().padStart(2, "0")} / {totalSteps.toString().padStart(2, "0")}</span></div><h3>O VALOR DO<br /><em>SEU PROJETO.</em></h3><div className="result-mini"><span>EQUILÍBRIO · {result.categoria === "videos-curtos" && (result.quantidadeVideos ?? 1) > 1 ? `TOTAL DE ${result.quantidadeVideos} VÍDEOS` : "PREÇO DE REFERÊNCIA"}</span><strong>{formatCurrency(result.precos.equilibrio)}</strong></div><div className="result-mini-range"><span>ECONOMIA <b>{formatCurrency(result.precos.economia)}</b></span><span>EXPERIÊNCIA <b>{formatCurrency(result.precos.experiencia)}</b></span><span>HORAS ESTIMADAS <b>≈ {formatHours(result.horas.central)}</b></span>{result.precosPorVideo && (result.quantidadeVideos ?? 1) > 1 && <span>MÉDIA POR VÍDEO <b>{formatCurrency(result.precosPorVideo.equilibrio)}</b></span>}</div><button className="primary-button" onClick={() => document.getElementById("resultado")?.scrollIntoView({ behavior: "smooth", block: "start" })}>Ver resultado completo <ArrowDownRight size={18} /></button><button className="line-button" onClick={resetCalculator}><FilePlus2 size={16} />Calcular outro projeto</button></div>}
           </div>
         </div>
       </section>
@@ -1047,11 +1298,11 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
         <div className="section-index"><span>{pagina === "calcular" ? "02" : "04"}</span><span>RESULTADO</span></div>
         <div className="result-header"><div><p className="kicker">UMA LEITURA DO SEU ESCOPO</p><h2>O valor do<br /><em>seu projeto.</em></h2><p className="beta-badge">Estimativa beta · {result.modeloVersao}</p></div><div className="result-header-actions"><button className="line-button" onClick={() => { setStep(1); window.setTimeout(() => document.getElementById("calculadora")?.scrollIntoView({ behavior: "smooth" }), 30); }}><Pencil size={16} />Ajustar respostas</button><button className="line-button" onClick={resetCalculator}><FilePlus2 size={16} />Calcular novo projeto</button><button className="primary-button" onClick={openSave}><Save size={17} />Salvar projeto</button></div></div>
         <div className="result-board">
-          <div className="result-typical"><span className="result-label">EQUILÍBRIO · PREÇO DE REFERÊNCIA</span><strong>{formatCurrency(result.precos.equilibrio)}</strong><p>≈ {formatHours(result.horas.central)} de trabalho (estimamos entre {formatHours(result.horas.min)} e {formatHours(result.horas.max)}), a {formatCurrency(result.taxaAplicada.equilibrio)}/h de um editor intermediário. É a referência para negociar com clareza — não um preço fixo.</p></div>
+          <div className="result-typical"><span className="result-label">EQUILÍBRIO · {result.categoria === "videos-curtos" && (result.quantidadeVideos ?? 1) > 1 ? `TOTAL DO LOTE · ${result.quantidadeVideos} VÍDEOS` : "PREÇO DE REFERÊNCIA"}</span><strong>{formatCurrency(result.precos.equilibrio)}</strong>{result.precosPorVideo && (result.quantidadeVideos ?? 1) > 1 && <p className="result-per-video">≈ {formatCurrency(result.precosPorVideo.equilibrio)} por vídeo · {formatHours(result.horasPorVideo ?? 0)} médias por vídeo</p>}<p>≈ {formatHours(result.horas.central)} de trabalho (estimamos entre {formatHours(result.horas.min)} e {formatHours(result.horas.max)}), a {formatCurrency(result.taxaAplicada.equilibrio)}/h de um editor intermediário. É a referência para negociar com clareza — não um preço fixo.</p></div>
           <div className="result-range">
-            <div><span>ECONOMIA</span><strong>{formatCurrency(result.precos.economia)}</strong><small>Editor iniciante, portfólio em construção · {formatCurrency(result.taxaAplicada.economia)}/h</small></div>
-            <div className="range-recommended"><span>EQUILÍBRIO · REFERÊNCIA</span><strong>{formatCurrency(result.precos.equilibrio)}</strong><small>Editor intermediário, experiência comprovada · {formatCurrency(result.taxaAplicada.equilibrio)}/h</small></div>
-            <div><span>EXPERIÊNCIA</span><strong>{formatCurrency(result.precos.experiencia)}</strong><small>Editor experiente ou especialista · {formatCurrency(result.taxaAplicada.experiencia)}/h</small></div>
+            <div><span>ECONOMIA</span><strong>{formatCurrency(result.precos.economia)}</strong><small>Editor iniciante, portfólio em construção · {formatCurrency(result.taxaAplicada.economia)}/h{result.precosPorVideo && (result.quantidadeVideos ?? 1) > 1 ? ` · ${formatCurrency(result.precosPorVideo.economia)}/vídeo` : ""}</small></div>
+            <div className="range-recommended"><span>EQUILÍBRIO · REFERÊNCIA</span><strong>{formatCurrency(result.precos.equilibrio)}</strong><small>Editor intermediário, experiência comprovada · {formatCurrency(result.taxaAplicada.equilibrio)}/h{result.precosPorVideo && (result.quantidadeVideos ?? 1) > 1 ? ` · ${formatCurrency(result.precosPorVideo.equilibrio)}/vídeo` : ""}</small></div>
+            <div><span>EXPERIÊNCIA</span><strong>{formatCurrency(result.precos.experiencia)}</strong><small>Editor experiente ou especialista · {formatCurrency(result.taxaAplicada.experiencia)}/h{result.precosPorVideo && (result.quantidadeVideos ?? 1) > 1 ? ` · ${formatCurrency(result.precosPorVideo.experiencia)}/vídeo` : ""}</small></div>
           </div>
         </div>
 
@@ -1070,7 +1321,7 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
                 </div>
               ))}
               <div className="breakdown-total">
-                <dt>Total estimado<small>faixa de {formatHours(result.horas.min)} a {formatHours(result.horas.max)}</small></dt>
+                <dt>Total estimado<small>faixa de {formatHours(result.horas.min)} a {formatHours(result.horas.max)}{result.horasPorVideo && (result.quantidadeVideos ?? 1) > 1 ? ` · média de ${formatHours(result.horasPorVideo)} por vídeo` : ""}</small></dt>
                 <dd>≈ {formatHours(result.horas.central)}</dd>
               </div>
             </dl>
@@ -1148,24 +1399,42 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
         <p className="modal-footnote">Seus projetos e relatos são privados: só você e a FLUI veem.</p>
       </div></div>}
 
-      {detailProject && <div className="modal-layer" role="dialog" aria-modal="true" aria-label="Detalhe do projeto"><button className="modal-scrim" onClick={() => setDetailProject(null)} aria-label="Fechar detalhe" /><div className="detail-modal"><div className="modal-top"><span>PROJETO / {formatDate(detailProject.createdAt)}</span><button className="icon-button" onClick={() => setDetailProject(null)} aria-label="Fechar"><X size={19} /></button></div><h3>{detailProject.title}</h3><p className="detail-subtitle">YouTube · {detailProject.answers.duracaoMinutos} minutos · estimativa beta</p><div className="detail-columns"><div><span className="kicker">CONFIGURAÇÃO</span><dl className="detail-list">
-        <div><dt>Duração final</dt><dd>{detailProject.answers.duracaoMinutos} minutos</dd></div>
-        <div><dt>Material</dt><dd>{materialLabels[detailProject.answers.material]}</dd></div>
-        <div><dt>Volume bruto</dt><dd>{volumeLabels[detailProject.answers.volumeBruto]}</dd></div>
-        <div><dt>Roteiro</dt><dd>{roteiroLabels[detailProject.answers.roteiro]}</dd></div>
-        <div><dt>B-roll</dt><dd>{brollLabels[detailProject.answers.broll]}</dd></div>
-        <div><dt>Motion</dt><dd>{motionLabels[detailProject.answers.motion]}</dd></div>
-        <div><dt>Cor</dt><dd>{corLabels[detailProject.answers.cor]}</dd></div>
-        <div><dt>Áudio</dt><dd>{audioLabels[detailProject.answers.audio]}</dd></div>
-        <div><dt>Revisões</dt><dd>{detailProject.answers.revisoes}</dd></div>
-        <div><dt>Cliente</dt><dd>{clienteLabels[detailProject.answers.cliente]}</dd></div>
-        <div><dt>Extras</dt><dd>{detailProject.answers.extras.length > 0 ? detailProject.answers.extras.map((extra) => extraLabels[extra]).join(", ") : "Nenhum"}</dd></div>
+      {detailProject && <div className="modal-layer" role="dialog" aria-modal="true" aria-label="Detalhe do projeto"><button className="modal-scrim" onClick={() => setDetailProject(null)} aria-label="Fechar detalhe" /><div className="detail-modal"><div className="modal-top"><span>PROJETO / {formatDate(detailProject.createdAt)}</span><button className="icon-button" onClick={() => setDetailProject(null)} aria-label="Fechar"><X size={19} /></button></div><h3>{detailProject.title}</h3><p className="detail-subtitle">{detailProject.answers.categoria === "videos-curtos" ? `Vídeos curtos · ${detailProject.answers.quantidadeVideos} × ${detailProject.answers.duracaoSegundos}s` : `YouTube · ${detailProject.answers.duracaoMinutos} minutos`} · estimativa beta</p><div className="detail-columns"><div><span className="kicker">CONFIGURAÇÃO</span><dl className="detail-list">
+        {detailProject.answers.categoria === "videos-curtos" ? <>
+          <div><dt>Quantidade</dt><dd>{detailProject.answers.quantidadeVideos} vídeos</dd></div>
+          <div><dt>Duração média</dt><dd>{detailProject.answers.duracaoSegundos} segundos</dd></div>
+          <div><dt>Origem</dt><dd>{origemCurtoLabels[detailProject.answers.origem]}</dd></div>
+          <div><dt>Material</dt><dd>{materialLabels[detailProject.answers.material]}</dd></div>
+          <div><dt>Gancho</dt><dd>{ganchoLabels[detailProject.answers.gancho]}</dd></div>
+          <div><dt>Repetição</dt><dd>{repeticaoLabels[detailProject.answers.repeticao]}</dd></div>
+          <div><dt>Legenda</dt><dd>{legendaLabels[detailProject.answers.legenda]}</dd></div>
+          <div><dt>B-roll</dt><dd>{brollLabels[detailProject.answers.broll]}</dd></div>
+          <div><dt>Motion</dt><dd>{motionLabels[detailProject.answers.motion]}</dd></div>
+          <div><dt>Cor</dt><dd>{corLabels[detailProject.answers.cor]}</dd></div>
+          <div><dt>Áudio</dt><dd>{audioLabels[detailProject.answers.audio]}</dd></div>
+          <div><dt>Revisões</dt><dd>{detailProject.answers.revisoes} por vídeo</dd></div>
+          <div><dt>Cliente</dt><dd>{clienteCurtoLabels[detailProject.answers.cliente]}</dd></div>
+          <div><dt>Cadência</dt><dd>{cadenciaLabels[detailProject.answers.cadenciaEntrega]}</dd></div>
+          <div><dt>Extras</dt><dd>{detailProject.answers.extras.length > 0 ? detailProject.answers.extras.map((extra) => extraCurtoLabels[extra]).join(", ") : "Nenhum"}</dd></div>
+        </> : <>
+          <div><dt>Duração final</dt><dd>{detailProject.answers.duracaoMinutos} minutos</dd></div>
+          <div><dt>Material</dt><dd>{materialLabels[detailProject.answers.material]}</dd></div>
+          <div><dt>Volume bruto</dt><dd>{volumeLabels[detailProject.answers.volumeBruto]}</dd></div>
+          <div><dt>Roteiro</dt><dd>{roteiroLabels[detailProject.answers.roteiro]}</dd></div>
+          <div><dt>B-roll</dt><dd>{brollLabels[detailProject.answers.broll]}</dd></div>
+          <div><dt>Motion</dt><dd>{motionLabels[detailProject.answers.motion]}</dd></div>
+          <div><dt>Cor</dt><dd>{corLabels[detailProject.answers.cor]}</dd></div>
+          <div><dt>Áudio</dt><dd>{audioLabels[detailProject.answers.audio]}</dd></div>
+          <div><dt>Revisões</dt><dd>{detailProject.answers.revisoes}</dd></div>
+          <div><dt>Cliente</dt><dd>{clienteLabels[detailProject.answers.cliente]}</dd></div>
+          <div><dt>Extras</dt><dd>{detailProject.answers.extras.length > 0 ? detailProject.answers.extras.map((extra) => extraLabels[extra]).join(", ") : "Nenhum"}</dd></div>
+        </>}
         <div><dt>Prazo</dt><dd>{detailProject.answers.prazoDias ? `${detailProject.answers.prazoDias} dias` : "Sem pressa"}</dd></div>
-      </dl></div><div><span className="kicker">RESULTADO</span><div className="detail-result">
+            </dl></div><div><span className="kicker">RESULTADO</span><div className="detail-result">
         <span>Economia <strong>{formatCurrency(detailProject.result.precos.economia)}</strong></span>
         <span>Equilíbrio · referência <strong>{formatCurrency(detailProject.result.precos.equilibrio)}</strong></span>
         <span>Experiência <strong>{formatCurrency(detailProject.result.precos.experiencia)}</strong></span>
-        <small>≈ {formatHours(detailProject.result.horas.central)} de trabalho (entre {formatHours(detailProject.result.horas.min)} e {formatHours(detailProject.result.horas.max)}) · confiança {confiancaLabels[detailProject.result.confianca.nivel].toLowerCase()} · {detailProject.result.modeloVersao}</small>
+        {detailProject.result.precosPorVideo && (detailProject.result.quantidadeVideos ?? 1) > 1 && <small>Equilíbrio médio: {formatCurrency(detailProject.result.precosPorVideo.equilibrio)} por vídeo.</small>}<small>≈ {formatHours(detailProject.result.horas.central)} de trabalho (entre {formatHours(detailProject.result.horas.min)} e {formatHours(detailProject.result.horas.max)}) · confiança {confiancaLabels[detailProject.result.confianca.nivel].toLowerCase()} · {detailProject.result.modeloVersao}</small>
         {detailProject.result.ajusteCliente.multiplicador !== 1 && <small>Inclui ajuste de cliente: {detailProject.result.ajusteCliente.rotulo}.</small>}
         {detailProject.result.urgencia && detailProject.result.urgencia.adicionalPercentual > 0 && <small>Inclui adicional de urgência de +{Math.round(detailProject.result.urgencia.adicionalPercentual * 100)}%.</small>}
       </div></div></div><div className="detail-actions"><button className="line-button" onClick={() => openSavedResult(detailProject)}><RefreshCw size={16} />Ver resultado</button><button className="danger-button" onClick={() => void deleteProject(detailProject.id)}><Trash2 size={16} />Excluir</button></div></div></div>}
