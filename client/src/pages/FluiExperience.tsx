@@ -75,6 +75,7 @@ import {
   corLabels,
   extraLabels,
   formatCurrency,
+  priceLengthClass,
   formatDate,
   formatHours,
   initialAnswers,
@@ -1038,7 +1039,7 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
 
             {step === 8 && <div className="processing-state step-enter"><div className="processing-orbit"><span /><span /><span /></div><p className="eyebrow">FLUI / ENGINE</p><h3>ANALISANDO<br />O PROJETO<span>...</span></h3><p>Estimando as horas de cada etapa para dimensionar o esforço necessário.</p></div>}
 
-            {step === 9 && result && <div className="result-preview step-enter"><div className="result-preview-kicker"><span>RESULTADO PRONTO · ESTIMATIVA BETA</span><span>07 / 07</span></div><h3>O VALOR DO<br /><em>SEU PROJETO.</em></h3><div className="result-mini"><span>EQUILÍBRIO · PREÇO DE REFERÊNCIA</span><strong>{formatCurrency(result.precos.equilibrio)}</strong></div><div className="result-mini-range"><span>ECONOMIA <b>{formatCurrency(result.precos.economia)}</b></span><span>EXPERIÊNCIA <b>{formatCurrency(result.precos.experiencia)}</b></span><span>HORAS ESTIMADAS <b>≈ {formatHours(result.horas.central)}</b></span></div><button className="primary-button" onClick={() => document.getElementById("resultado")?.scrollIntoView({ behavior: "smooth", block: "start" })}>Ver resultado completo <ArrowDownRight size={18} /></button><button className="line-button" onClick={resetCalculator}><FilePlus2 size={16} />Calcular outro projeto</button></div>}
+            {step === 9 && result && <div className="result-preview step-enter"><div className="result-preview-kicker"><span>RESULTADO PRONTO · ESTIMATIVA BETA</span><span>07 / 07</span></div><h3>O VALOR DO<br /><em>SEU PROJETO.</em></h3><div className="result-mini"><span>EQUILÍBRIO · PREÇO DE REFERÊNCIA</span><strong className={priceLengthClass(result.precos.equilibrio)}>{formatCurrency(result.precos.equilibrio)}</strong></div><div className="result-mini-range"><span>ECONOMIA <b className={priceLengthClass(result.precos.economia)}>{formatCurrency(result.precos.economia)}</b></span><span>EXPERIÊNCIA <b className={priceLengthClass(result.precos.experiencia)}>{formatCurrency(result.precos.experiencia)}</b></span><span>HORAS ESTIMADAS <b>≈ {formatHours(result.horas.central)}</b></span></div><button className="primary-button" onClick={() => document.getElementById("resultado")?.scrollIntoView({ behavior: "smooth", block: "start" })}>Ver resultado completo <ArrowDownRight size={18} /></button><button className="line-button" onClick={resetCalculator}><FilePlus2 size={16} />Calcular outro projeto</button></div>}
           </div>
         </div>
       </section>
@@ -1047,11 +1048,11 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
         <div className="section-index"><span>{pagina === "calcular" ? "02" : "04"}</span><span>RESULTADO</span></div>
         <div className="result-header"><div><p className="kicker">UMA LEITURA DO SEU ESCOPO</p><h2>O valor do<br /><em>seu projeto.</em></h2><p className="beta-badge">Estimativa beta · {result.modeloVersao}</p></div><div className="result-header-actions"><button className="line-button" onClick={() => { setStep(1); window.setTimeout(() => document.getElementById("calculadora")?.scrollIntoView({ behavior: "smooth" }), 30); }}><Pencil size={16} />Ajustar respostas</button><button className="line-button" onClick={resetCalculator}><FilePlus2 size={16} />Calcular novo projeto</button><button className="primary-button" onClick={openSave}><Save size={17} />Salvar projeto</button></div></div>
         <div className="result-board">
-          <div className="result-typical"><span className="result-label">EQUILÍBRIO · PREÇO DE REFERÊNCIA</span><strong>{formatCurrency(result.precos.equilibrio)}</strong><p>≈ {formatHours(result.horas.central)} de trabalho (estimamos entre {formatHours(result.horas.min)} e {formatHours(result.horas.max)}), a {formatCurrency(result.taxaAplicada.equilibrio)}/h de um editor intermediário. É a referência para negociar com clareza — não um preço fixo.</p></div>
+          <div className="result-typical"><span className="result-label">EQUILÍBRIO · PREÇO DE REFERÊNCIA</span><strong className={priceLengthClass(result.precos.equilibrio)}>{formatCurrency(result.precos.equilibrio)}</strong><p>≈ {formatHours(result.horas.central)} de trabalho (estimamos entre {formatHours(result.horas.min)} e {formatHours(result.horas.max)}), a {formatCurrency(result.taxaAplicada.equilibrio)}/h de um editor intermediário. É a referência para negociar com clareza — não um preço fixo.</p></div>
           <div className="result-range">
-            <div><span>ECONOMIA</span><strong>{formatCurrency(result.precos.economia)}</strong><small>Editor iniciante, portfólio em construção · {formatCurrency(result.taxaAplicada.economia)}/h</small></div>
-            <div className="range-recommended"><span>EQUILÍBRIO · REFERÊNCIA</span><strong>{formatCurrency(result.precos.equilibrio)}</strong><small>Editor intermediário, experiência comprovada · {formatCurrency(result.taxaAplicada.equilibrio)}/h</small></div>
-            <div><span>EXPERIÊNCIA</span><strong>{formatCurrency(result.precos.experiencia)}</strong><small>Editor experiente ou especialista · {formatCurrency(result.taxaAplicada.experiencia)}/h</small></div>
+            <div><span>ECONOMIA</span><strong className={priceLengthClass(result.precos.economia)}>{formatCurrency(result.precos.economia)}</strong><small>Editor iniciante, portfólio em construção · {formatCurrency(result.taxaAplicada.economia)}/h</small></div>
+            <div className="range-recommended"><span>EQUILÍBRIO · REFERÊNCIA</span><strong className={priceLengthClass(result.precos.equilibrio)}>{formatCurrency(result.precos.equilibrio)}</strong><small>Editor intermediário, experiência comprovada · {formatCurrency(result.taxaAplicada.equilibrio)}/h</small></div>
+            <div><span>EXPERIÊNCIA</span><strong className={priceLengthClass(result.precos.experiencia)}>{formatCurrency(result.precos.experiencia)}</strong><small>Editor experiente ou especialista · {formatCurrency(result.taxaAplicada.experiencia)}/h</small></div>
           </div>
         </div>
 

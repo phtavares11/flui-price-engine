@@ -122,3 +122,13 @@ export function isSavedProject(value: unknown): value is SavedProject {
   );
 }
 
+
+// Escala tipográfica do preço conforme o comprimento formatado.
+// Mantém impacto nos valores comuns e contém valores longos no card.
+export function priceLengthClass(value: number) {
+  const length = formatCurrency(value).length;
+  if (length <= 6) return "preco-curto";
+  if (length <= 8) return "preco-medio";
+  if (length <= 10) return "preco-longo";
+  return "preco-muito-longo";
+}

@@ -6,10 +6,12 @@
 // (ver client/src/lib/navegacao.ts). "Meus projetos" vive só aqui dentro,
 // sem atalho no topo.
 
+import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, CircleUserRound, LogOut, Menu, X } from "lucide-react";
 import AparenciaControl from "./AparenciaControl";
 import { LOGO_IMAGE } from "./flui-format";
 import type { ItemMenu } from "@/lib/navegacao";
+import { initialHeaderScrollState, nextHeaderScrollState } from "@/lib/header-scroll";
 
 type SiteHeaderMenuProps = {
   menuOpen: boolean;
@@ -36,9 +38,60 @@ export default function SiteHeaderMenu({
   onOpenConta,
   onLogout,
 }: SiteHeaderMenuProps) {
+  const [headerState, setHeaderState] = useState(() =>
+    initialHeaderScrollState(typeof window === "undefined" ? 0 : window.scrollY),
+  );
+  const [headerFocused, setHeaderFocused] = useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
+  const forceVisibleRef = useRef(false);
+  forceVisibleRef.current = menuOpen || headerFocused || modalOpen;
+
+  useEffect(() => {
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      setHeaderState((current) =>
+        nextHeaderScrollState(current, window.scrollY, forceVisibleRef.current),
+      );
+    };
+    const schedule = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    };
+    const checkModal = () => setModalOpen(Boolean(document.querySelector(".modal-layer")));
+    const observer = new MutationObserver(checkModal);
+    observer.observe(document.body, { childList: true, subtree: true });
+    checkModal();
+    schedule();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      if (frame) window.cancelAnimationFrame(frame);
+      observer.disconnect();
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (menuOpen || headerFocused || modalOpen) {
+      setHeaderState((current) => nextHeaderScrollState(current, window.scrollY, true));
+    }
+  }, [menuOpen, headerFocused, modalOpen]);
+
+  const headerMode = menuOpen || headerFocused || modalOpen ? "visible" : headerState.mode;
+
   return (
     <>
-      <header className="site-header">
+      <header
+        className={`site-header is-${headerMode}`}
+        data-header-state={headerMode}
+        onFocus={() => setHeaderFocused(true)}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+            setHeaderFocused(false);
+          }
+        }}
+      >
         <button className="brand-lockup" onClick={onBrand} aria-label="Voltar ao início">
           <span className="brand-symbol"><img src={LOGO_IMAGE} alt="" /></span>
         </button>
