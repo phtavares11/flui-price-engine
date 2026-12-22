@@ -6,7 +6,7 @@
 // da calculadora é o mesmo nos dois lugares — nada de motor duplicado.
 // Motor v2 (client/src/lib/pricing): YouTube longo e vídeos curtos.
 
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   ArrowDownRight,
   ArrowLeft,
@@ -103,6 +103,7 @@ import {
   type Extra,
   type ExtraCurto,
 } from "@/lib/pricing";
+import { toggleChoice, toggleSemPrazo } from "@/lib/wizard-toggle";
 
 // 0 = intro, 1–7 = wizard (curtos usa 1–6), 8 = processando, 9 = resultado
 type Step = number;
@@ -118,7 +119,7 @@ function ChoiceGroup<T extends string>({
   subtitle: string;
   options: ChoiceOption<T>[];
   selected: T | undefined;
-  onSelect: (value: T) => void;
+  onSelect: (value: T | undefined) => void;
 }) {
   return (
     <div className="question-group">
@@ -129,7 +130,7 @@ function ChoiceGroup<T extends string>({
             key={option.value}
             type="button"
             className={`text-choice ${selected === option.value ? "selected" : ""}`}
-            onClick={() => onSelect(option.value)}
+            onClick={() => onSelect(toggleChoice(selected, option.value))}
             aria-pressed={selected === option.value}
           >
             <span className="text-choice-number">0{index + 1}</span>
@@ -203,6 +204,10 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
   const [reportPrice, setReportPrice] = useState("");
   const [reportComment, setReportComment] = useState("");
   const [stepError, setStepError] = useState("");
+  const [prazoPopupOpen, setPrazoPopupOpen] = useState(false);
+  const prazoInfoTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const prazoPopupCloseRef = useRef<HTMLButtonElement | null>(null);
+  const wizardShellRef = useRef<HTMLDivElement | null>(null);
 
   // Sessão real (Supabase Auth). Sem configuração, a calculadora segue livre
   // e as áreas de conta mostram o aviso honesto.
@@ -344,6 +349,30 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
   }, [pagina]);
 
   const totalSteps = answers.categoria === "videos-curtos" ? 6 : 7;
+
+  // No celular cada etapa é mais alta que a tela: a pessoa desce até as
+  // opções/Continuar e, sem isto, a etapa seguinte nascia na mesma posição
+  // profunda, com topo e progresso fora da tela. Ao trocar de etapa,
+  // voltamos uma única vez ao topo do wizard; selecionar opções não rola.
+  useEffect(() => {
+    if (step < 1 || step > totalSteps) return;
+    wizardShellRef.current?.scrollIntoView({ block: "start", behavior: "auto" });
+  }, [step, totalSteps]);
+
+  // Popup do prazo sugerido: Esc fecha; foco entra no fechar e volta ao
+  // botão de informação ao fechar.
+  useEffect(() => {
+    if (!prazoPopupOpen) return;
+    prazoPopupCloseRef.current?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setPrazoPopupOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      prazoInfoTriggerRef.current?.focus();
+    };
+  }, [prazoPopupOpen]);
   const progress = useMemo(() => {
     if (step === 0) return 0;
     if (step >= 8) return 100;
@@ -484,10 +513,14 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
             return "Informe o tratamento de áudio para continuar.";
           if (!answers.cor)
             return "Informe o tratamento de cor para continuar.";
+          if (!answers.revisoes)
+            return "Informe quantas rodadas de revisão estão inclusas.";
           return "";
         case 5:
           if (!answers.cliente)
             return "Informe para quem são os vídeos para continuar.";
+          if ((answers.quantidadeVideos ?? 1) > 1 && !answers.cadenciaEntrega)
+            return "Informe como o lote será entregue para continuar.";
           if (answers.prazoDias === undefined)
             return "Escolha um prazo ou marque “Não sei / sem prazo definido” para continuar.";
           if (answers.prazoDias !== null && answers.prazoDias < 1)
@@ -534,6 +567,8 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
       case 5:
         if (!answers.audio)
           return "Informe o tratamento de áudio para continuar.";
+        if (!answers.revisoes)
+          return "Informe quantas rodadas de revisão estão inclusas.";
         return "";
       case 6:
         if (!answers.cliente)
@@ -566,6 +601,7 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
         motion,
         cor,
         audio,
+        revisoes,
       } = answers;
       const cliente = answers.cliente ?? clienteFallback;
       if (
@@ -579,6 +615,7 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
         !motion ||
         !cor ||
         !audio ||
+        !revisoes ||
         !cliente
       )
         return null;
@@ -596,9 +633,9 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
         motion,
         audio,
         cor,
-        revisoes: answers.revisoes,
+        revisoes,
         cliente,
-        cadenciaEntrega: answers.cadenciaEntrega,
+        cadenciaEntrega: answers.cadenciaEntrega ?? "tudo-junto",
         prazoDias,
         extras: answers.extrasCurtos,
       };
@@ -613,6 +650,7 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
       motion,
       cor,
       audio,
+      revisoes,
     } = answers;
     const cliente = answers.cliente ?? clienteFallback;
     if (
@@ -624,6 +662,7 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
       !motion ||
       !cor ||
       !audio ||
+      !revisoes ||
       !cliente
     )
       return null;
@@ -637,7 +676,7 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
       motion,
       audio,
       cor,
-      revisoes: answers.revisoes,
+      revisoes,
       cliente,
       prazoDias,
       extras: answers.extras,
@@ -1108,7 +1147,7 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
         <div className="section-index"><span>{pagina === "calcular" ? "01" : "03"}</span><span>CALCULADORA</span></div>
         <div className="calculator-heading"><div><p className="kicker">UMA DECISÃO POR VEZ</p><h2>Vamos dimensionar<br />o seu projeto.</h2></div><p className="calculator-note">A resposta fica guardada enquanto você avança. Você pode voltar e ajustar qualquer etapa.</p></div>
 
-        <div className="wizard-shell">
+        <div className="wizard-shell" ref={wizardShellRef}>
           <div className="wizard-rail">
             <div className="wizard-rail-top"><span>FLUI / ENGINE</span><span>{step >= 9 ? "RESULTADO" : step === 8 ? "PROCESSANDO" : step === 0 ? "INTRO" : `${step.toString().padStart(2, "0")} / ${totalSteps.toString().padStart(2, "0")}`}</span></div>
             <div className="progress-rail-body"><div className="progress-track"><div className="progress-fill" style={{ "--progress": progress / 100 } as CSSProperties} /></div><div className="progress-steps">{Array.from({ length: totalSteps }, (_, index) => index + 1).map((item) => <span key={item} className={step >= item ? "active" : ""} aria-current={step === item ? "step" : undefined}>{item.toString().padStart(2, "0")}</span>)}</div></div>
@@ -1132,7 +1171,7 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
             {step >= 1 && step <= totalSteps && <div className="wizard-question step-enter" key={`${answers.categoria}-${step}`}>
               <div className="question-top"><p className="eyebrow">{categoriaLabels[answers.categoria].toUpperCase()} · ETAPA {step} / {totalSteps.toString().padStart(2, "0")}</p><button className="back-link" onClick={previousStep}><ArrowLeft size={15} />Voltar</button></div>
 
-              {answers.categoria === "youtube-longform" && step === 1 && <><h3>QUANTO TEMPO VAI DURAR<br />O VÍDEO PRONTO?</h3><p className="question-help">Considere o vídeo final publicado no YouTube, não a quantidade de material bruto.</p><div className="duration-chips">{[{ label: "Vídeo enxuto", sub: "até 5 min", value: 5 }, { label: "Vídeo padrão", sub: "5–10 min", value: 8 }, { label: "Vídeo de canal", sub: "10–15 min", value: 12 }, { label: "Vídeo longo", sub: "15–25 min", value: 20 }, { label: "Vídeo extenso", sub: "25 min+", value: 30 }].map((item) => <button key={item.value} className={answers.duracaoMinutos === item.value ? "duration-chip selected" : "duration-chip"} onClick={() => choose("duracaoMinutos", item.value)}><strong>{item.label}</strong><small>{item.sub}</small><span>{item.value}<i>min</i></span></button>)}</div><label className="exact-duration"><span>Ou digite a duração exata:</span><div><input type="number" min="1" max="240" value={answers.duracaoMinutos ?? ""} onChange={(event) => choose("duracaoMinutos", event.target.value ? Number(event.target.value) : undefined)} aria-label="Duração exata em minutos" /><span>minutos</span></div></label></>}
+              {answers.categoria === "youtube-longform" && step === 1 && <><h3>QUANTO TEMPO VAI DURAR<br />O VÍDEO PRONTO?</h3><p className="question-help">Considere o vídeo final publicado no YouTube, não a quantidade de material bruto.</p><div className="duration-chips">{[{ label: "Vídeo enxuto", sub: "até 5 min", value: 5 }, { label: "Vídeo padrão", sub: "5–10 min", value: 8 }, { label: "Vídeo de canal", sub: "10–15 min", value: 12 }, { label: "Vídeo longo", sub: "15–25 min", value: 20 }, { label: "Vídeo extenso", sub: "25 min+", value: 30 }].map((item) => <button key={item.value} className={answers.duracaoMinutos === item.value ? "duration-chip selected" : "duration-chip"} onClick={() => choose("duracaoMinutos", toggleChoice(answers.duracaoMinutos, item.value))} aria-pressed={answers.duracaoMinutos === item.value}><strong>{item.label}</strong><small>{item.sub}</small><span>{item.value}<i>min</i></span></button>)}</div><label className="exact-duration"><span>Ou digite a duração exata:</span><div><input type="number" min="1" max="240" value={answers.duracaoMinutos ?? ""} onChange={(event) => choose("duracaoMinutos", event.target.value ? Number(event.target.value) : undefined)} aria-label="Duração exata em minutos" /><span>minutos</span></div></label></>}
 
               {answers.categoria === "youtube-longform" && step === 2 && <><h3>COMO ESTÁ<br />O MATERIAL?</h3><p className="question-help">O ponto de partida muda o esforço de organização e seleção.</p>
                 <ChoiceGroup subtitle="Estado do material bruto" selected={answers.material} onSelect={(value) => choose("material", value)} options={[
@@ -1179,7 +1218,7 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
                 ]} />
                 <div className="question-group">
                   <p className="question-subtitle">Quantas rodadas de revisão inclusas?</p>
-                  <div className="duration-chips duration-chips-revisoes">{([1, 2, 3] as const).map((value) => <button key={value} type="button" className={answers.revisoes === value ? "duration-chip selected" : "duration-chip"} onClick={() => choose("revisoes", value)} aria-pressed={answers.revisoes === value}><strong>{value} {value === 1 ? "rodada" : "rodadas"}</strong><small>{value === 2 ? "padrão de mercado" : value === 1 ? "escopo fechado" : "mais margem de ajuste"}</small><span>{value}<i>×</i></span></button>)}</div>
+                  <div className="duration-chips duration-chips-revisoes">{([1, 2, 3] as const).map((value) => <button key={value} type="button" className={answers.revisoes === value ? "duration-chip selected" : "duration-chip"} onClick={() => choose("revisoes", toggleChoice(answers.revisoes, value))} aria-pressed={answers.revisoes === value}><strong>{value} {value === 1 ? "rodada" : "rodadas"}</strong><small>{value === 2 ? "padrão de mercado" : value === 1 ? "escopo fechado" : "mais margem de ajuste"}</small><span>{value}<i>×</i></span></button>)}</div>
                 </div></>}
 
               {answers.categoria === "youtube-longform" && step === 6 && <><h3>PARA QUEM<br />É O VÍDEO?</h3><p className="question-help">O uso do vídeo ajusta a referência — com teto, sem multiplicador abusivo.</p>
@@ -1205,7 +1244,7 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
                   </div>
                 </div></>}
 
-              {answers.categoria === "youtube-longform" && step === 7 && <><h3>EM QUANTOS DIAS<br />ESSE VÍDEO PRECISA<br />FICAR PRONTO?</h3><p className="question-help">O prazo é uma das variáveis que mais mexem no valor: um prazo curto pode incluir adicional de urgência de até 50%, sempre nomeado no resultado. Por isso esta etapa pede uma escolha consciente.</p><label className="deadline-input"><span>Tenho um prazo</span><div><input type="number" min="1" placeholder="—" value={answers.prazoDias ?? ""} onChange={(event) => choose("prazoDias", event.target.value ? Number(event.target.value) : undefined)} aria-label="Prazo solicitado em dias" /><span>dias</span></div></label><div className="choice-stack choice-stack-compact deadline-choice"><button type="button" className={`text-choice ${answers.prazoDias === null ? "selected" : ""}`} onClick={() => choose("prazoDias", null)} aria-pressed={answers.prazoDias === null}><span className="text-choice-number">—</span><span><strong>Não sei / sem prazo definido</strong><small>{prazoSugeridoAtual ? <>A FLUI sugere <strong>{prazoSugeridoAtual.dias} dias corridos</strong> para esse {prazoSugeridoAtual.rotulo}, sem adicional de urgência.</> : "A FLUI sugere um prazo saudável para esse escopo, sem adicional de urgência."}</small></span><span className="choice-check">{answers.prazoDias === null ? <Check size={16} /> : <ArrowRight size={16} />}</span></button></div>{answers.prazoDias === undefined && <p className="deadline-guidance">Para ver a estimativa, <strong>informe os dias</strong> ou marque <strong>“Não sei / sem prazo definido”</strong>.</p>}<div className="question-actions"><button className="primary-button" onClick={nextStep} disabled={answers.prazoDias === undefined || (answers.prazoDias !== null && answers.prazoDias < 1)}>Ver estimativa <ArrowRight size={18} /></button></div></>}
+              {answers.categoria === "youtube-longform" && step === 7 && <><h3>EM QUANTOS DIAS<br />ESSE VÍDEO PRECISA<br />FICAR PRONTO?</h3><p className="question-help">O prazo é uma das variáveis que mais mexem no valor: um prazo curto pode incluir adicional de urgência de até 50%, sempre nomeado no resultado. Por isso esta etapa pede uma escolha consciente.</p><label className="deadline-input"><span>Tenho um prazo</span><div><input type="number" min="1" placeholder="—" value={answers.prazoDias ?? ""} onChange={(event) => choose("prazoDias", event.target.value ? Number(event.target.value) : undefined)} aria-label="Prazo solicitado em dias" /><span>dias</span></div></label><div className="deadline-choice-row"><button type="button" className={`text-choice deadline-choice-button ${answers.prazoDias === null ? "selected" : ""}`} onClick={() => choose("prazoDias", toggleSemPrazo(answers.prazoDias))} aria-pressed={answers.prazoDias === null}><span className="text-choice-number">—</span><span><strong>Não sei / sem prazo definido</strong></span><span className="choice-check">{answers.prazoDias === null ? <Check size={16} /> : <ArrowRight size={16} />}</span></button><button type="button" className="deadline-info-button" ref={prazoInfoTriggerRef} onClick={() => setPrazoPopupOpen(true)} aria-haspopup="dialog" aria-label="Como a FLUI sugere o prazo"><Info size={15} />Como a FLUI sugere?</button></div>{answers.prazoDias === undefined && <p className="deadline-guidance">Para ver a estimativa, <strong>informe os dias</strong> ou marque <strong>“Não sei / sem prazo definido”</strong>.</p>}<div className="question-actions"><button className="primary-button" onClick={nextStep} disabled={answers.prazoDias === undefined || (answers.prazoDias !== null && answers.prazoDias < 1)}>Ver estimativa <ArrowRight size={18} /></button></div></>}
 
               {answers.categoria === "videos-curtos" && step === 1 && <><h3>O QUE VAMOS<br />PRECIFICAR?</h3><p className="question-help">Reels, Shorts ou TikTok: avulso ou pacote. Quantidade e origem mudam o trabalho de verdade.</p>
                 <ChoiceGroup subtitle="De onde vem o material?" selected={answers.origem} onSelect={(value) => choose("origem", value)} options={[
@@ -1215,12 +1254,12 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
                 ]} />
                 <div className="question-group">
                   <p className="question-subtitle">Quantos vídeos?</p>
-                  <div className="duration-chips quantity-chips">{[1, 4, 8, 12, 20, 30].map((value) => <button key={value} type="button" className={answers.quantidadeVideos === value ? "duration-chip selected" : "duration-chip"} onClick={() => choose("quantidadeVideos", value)} aria-pressed={answers.quantidadeVideos === value}><strong>{value === 1 ? "Avulso" : "Pacote"}</strong><small>{value === 1 ? "um vídeo" : "vídeos no lote"}</small><span>{value}<i>×</i></span></button>)}</div>
+                  <div className="duration-chips quantity-chips">{[1, 4, 8, 12, 20, 30].map((value) => <button key={value} type="button" className={answers.quantidadeVideos === value ? "duration-chip selected" : "duration-chip"} onClick={() => choose("quantidadeVideos", toggleChoice(answers.quantidadeVideos, value))} aria-pressed={answers.quantidadeVideos === value}><strong>{value === 1 ? "Avulso" : "Pacote"}</strong><small>{value === 1 ? "um vídeo" : "vídeos no lote"}</small><span>{value}<i>×</i></span></button>)}</div>
                   <label className="exact-duration"><span>Ou digite a quantidade exata:</span><div><input type="number" inputMode="numeric" min="1" max="60" value={answers.quantidadeVideos ?? ""} onChange={(event) => choose("quantidadeVideos", event.target.value ? Number(event.target.value) : undefined)} aria-label="Quantidade exata de vídeos" /><span>vídeos</span></div></label>
                 </div>
                 <div className="question-group">
                   <p className="question-subtitle">Duração média de cada vídeo pronto</p>
-                  <div className="duration-chips quantity-chips">{[15, 30, 45, 60, 90, 180].map((value) => <button key={value} type="button" className={answers.duracaoSegundos === value ? "duration-chip selected" : "duration-chip"} onClick={() => choose("duracaoSegundos", value)} aria-pressed={answers.duracaoSegundos === value}><strong>{value === 180 ? "Até 3 min" : `${value} segundos`}</strong><small>duração média final</small><span>{value}<i>s</i></span></button>)}</div>
+                  <div className="duration-chips quantity-chips">{[15, 30, 45, 60, 90, 180].map((value) => <button key={value} type="button" className={answers.duracaoSegundos === value ? "duration-chip selected" : "duration-chip"} onClick={() => choose("duracaoSegundos", toggleChoice(answers.duracaoSegundos, value))} aria-pressed={answers.duracaoSegundos === value}><strong>{value === 180 ? "Até 3 min" : `${value} segundos`}</strong><small>duração média final</small><span>{value}<i>s</i></span></button>)}</div>
                 </div></>}
 
               {answers.categoria === "videos-curtos" && step === 2 && <><h3>MATERIAL<br />E IDEIA</h3><p className="question-help">O ponto de partida e quem constrói o gancho dos primeiros segundos.</p>
@@ -1270,7 +1309,7 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
                 ]} />
                 <div className="question-group">
                   <p className="question-subtitle">Revisões inclusas por vídeo</p>
-                  <div className="duration-chips duration-chips-revisoes">{([1, 2, 3] as const).map((value) => <button key={value} type="button" className={answers.revisoes === value ? "duration-chip selected" : "duration-chip"} onClick={() => choose("revisoes", value)} aria-pressed={answers.revisoes === value}><strong>{value} {value === 1 ? "rodada" : "rodadas"}</strong><small>{value === 2 ? "padrão" : value === 1 ? "escopo fechado" : "mais margem"}</small><span>{value}<i>×</i></span></button>)}</div>
+                  <div className="duration-chips duration-chips-revisoes">{([1, 2, 3] as const).map((value) => <button key={value} type="button" className={answers.revisoes === value ? "duration-chip selected" : "duration-chip"} onClick={() => choose("revisoes", toggleChoice(answers.revisoes, value))} aria-pressed={answers.revisoes === value}><strong>{value} {value === 1 ? "rodada" : "rodadas"}</strong><small>{value === 2 ? "padrão" : value === 1 ? "escopo fechado" : "mais margem"}</small><span>{value}<i>×</i></span></button>)}</div>
                 </div></>}
 
               {answers.categoria === "videos-curtos" && step === 5 && <><h3>PARA QUEM<br />SÃO OS VÍDEOS?</h3><p className="question-help">O uso ajusta a referência com teto. O prazo é uma das variáveis que mais mexem no valor: um prazo curto pode incluir adicional de urgência de até 50%, sempre nomeado no resultado. Por isso ele pede uma escolha consciente, separada da cadência de entrega.</p>
@@ -1285,7 +1324,7 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
                   { value: "ao-longo-do-mes", label: cadenciaLabels["ao-longo-do-mes"], detail: "Entregas distribuídas no mês." },
                 ]} />}
                 <label className="deadline-input"><span>Tenho um prazo total</span><div><input type="number" inputMode="numeric" min="1" placeholder="—" value={answers.prazoDias ?? ""} onChange={(event) => choose("prazoDias", event.target.value ? Number(event.target.value) : undefined)} aria-label="Prazo total em dias" /><span>dias</span></div></label>
-                <div className="choice-stack choice-stack-compact deadline-choice"><button type="button" className={`text-choice ${answers.prazoDias === null ? "selected" : ""}`} onClick={() => choose("prazoDias", null)} aria-pressed={answers.prazoDias === null}><span className="text-choice-number">—</span><span><strong>Não sei / sem prazo definido</strong><small>{prazoSugeridoAtual ? <>A FLUI sugere <strong>{prazoSugeridoAtual.dias} dias corridos</strong> para esse {prazoSugeridoAtual.rotulo}, sem adicional de urgência.</> : "A FLUI sugere um prazo saudável para esse escopo, sem adicional de urgência."}</small></span><span className="choice-check">{answers.prazoDias === null ? <Check size={16} /> : <ArrowRight size={16} />}</span></button></div>
+                <div className="deadline-choice-row"><button type="button" className={`text-choice deadline-choice-button ${answers.prazoDias === null ? "selected" : ""}`} onClick={() => choose("prazoDias", toggleSemPrazo(answers.prazoDias))} aria-pressed={answers.prazoDias === null}><span className="text-choice-number">—</span><span><strong>Não sei / sem prazo definido</strong></span><span className="choice-check">{answers.prazoDias === null ? <Check size={16} /> : <ArrowRight size={16} />}</span></button><button type="button" className="deadline-info-button" ref={prazoInfoTriggerRef} onClick={() => setPrazoPopupOpen(true)} aria-haspopup="dialog" aria-label="Como a FLUI sugere o prazo"><Info size={15} />Como a FLUI sugere?</button></div>
                 {answers.prazoDias === undefined && <p className="deadline-guidance">Para continuar, <strong>informe os dias</strong> ou marque <strong>“Não sei / sem prazo definido”</strong>.</p>}</>}
 
               {answers.categoria === "videos-curtos" && step === 6 && <><h3>EXTRAS<br />OPCIONAIS</h3><p className="question-help">Só marque o que realmente faz parte do escopo. Publicação e estratégia não estão escondidas no preço de edição.</p>
@@ -1396,6 +1435,8 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
       )}
 
       <footer className="site-footer"><div className="footer-brand"><span className="brand-symbol"><img src={LOGO_IMAGE} alt="" /></span></div><p>Clareza para o trabalho criativo.</p><div className="footer-meta"><Link href="/privacidade">Privacidade</Link><span>PRICE ENGINE / MVP</span><span>© 2026 FLUI</span></div></footer>
+
+      {prazoPopupOpen && <div className="modal-layer" role="dialog" aria-modal="true" aria-labelledby="prazo-popup-titulo"><button className="modal-scrim" onClick={() => setPrazoPopupOpen(false)} aria-label="Fechar explicação do prazo sugerido" /><div className="info-modal deadline-popup"><div className="modal-top"><span>FLUI / PRAZO SUGERIDO</span><button className="icon-button" ref={prazoPopupCloseRef} onClick={() => setPrazoPopupOpen(false)} aria-label="Fechar"><X size={19} /></button></div><p className="deadline-popup-kicker">SEM PRAZO DEFINIDO</p><h3 id="prazo-popup-titulo">{prazoSugeridoAtual ? <>{prazoSugeridoAtual.dias} dias<br />corridos.</> : <>Um prazo<br />saudável.</>}</h3><p className="deadline-popup-text">{prazoSugeridoAtual ? <>Para esse {prazoSugeridoAtual.rotulo}, a FLUI sugere <strong>{prazoSugeridoAtual.dias} dias corridos</strong> a partir da duração, da complexidade e do esforço estimado{answers.categoria === "videos-curtos" && (answers.quantidadeVideos ?? 1) > 1 ? ", já contando a quantidade do pacote e a cadência de entrega" : ""}.</> : "A FLUI sugere um prazo saudável a partir da duração, da complexidade e do esforço estimado desse escopo."}</p><p className="deadline-popup-text">É uma referência para quem não sabe quanto tempo dar ao profissional — <strong>não é um prazo imposto</strong> e a estimativa fica <strong>sem adicional de urgência</strong>. Se você precisar antes disso, informe o seu prazo e a FLUI mostra o impacto no valor.</p><button className="small-blue-button" onClick={() => setPrazoPopupOpen(false)}>Entendi <Check size={16} /></button></div></div>}
 
       {howItWorksOpen && <div className="modal-layer" role="dialog" aria-modal="true" aria-label="Como a estimativa funciona"><button className="modal-scrim" onClick={() => setHowItWorksOpen(false)} aria-label="Fechar explicação" /><div className="info-modal"><div className="modal-top"><span>GUIA RÁPIDO</span><button className="icon-button" onClick={() => setHowItWorksOpen(false)} aria-label="Fechar"><X size={19} /></button></div><h3>Esforço primeiro,<br />preço depois.</h3><div className="guide-list"><div><span>01</span><strong>Horas por etapa</strong><p>Organização, seleção, montagem, áudio, motion e o resto: cada resposta muda as horas da sua etapa, sem multiplicar o projeto inteiro.</p></div><div><span>02</span><strong>Três posicionamentos</strong><p>As mesmas horas valem Economia, Equilíbrio ou Experiência conforme a experiência de quem edita. O Equilíbrio é o preço de referência.</p></div><div><span>03</span><strong>Estimativa beta</strong><p>Os parâmetros ainda estão sendo calibrados com projetos reais — por isso mostramos confiança, faixa de horas e o breakdown completo.</p></div></div><button className="small-blue-button" onClick={() => setHowItWorksOpen(false)}>Entendi <Check size={16} /></button></div></div>}
 

@@ -33,7 +33,7 @@ export type WizardAnswers = {
   gancho?: Gancho;
   repeticao?: Repeticao;
   legenda?: Legenda;
-  cadenciaEntrega: CadenciaEntrega;
+  cadenciaEntrega?: CadenciaEntrega;
   extrasCurtos: ExtraCurto[];
   material?: Material;
   volumeBruto?: VolumeBruto;
@@ -42,7 +42,7 @@ export type WizardAnswers = {
   motion?: Motion;
   cor?: Cor;
   audio?: Audio;
-  revisoes: 1 | 2 | 3;
+  revisoes?: 1 | 2 | 3;
   cliente?: Cliente;
   extras: Extra[];
   // undefined = ainda não escolheu; null = não sei/sem prazo (escolha consciente; FLUI sugere).

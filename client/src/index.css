@@ -1124,3 +1124,34 @@ html[data-aparencia="vidro"] .duration-chip.selected { border-color: rgba(255,25
   html[data-aparencia="vidro"] .duration-chip { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--flui-white); }
   html[data-aparencia="vidro"] .duration-chip.selected { background: var(--flui-blue); }
 }
+
+/* Prazo desclicável + popup da sugestão + topo do wizard no celular */
+.wizard-shell { scroll-margin-top: 10px; }
+.deadline-choice-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; max-width: 660px; margin-top: 22px; }
+.deadline-choice-button { flex: 1 1 300px; padding-top: 17px; padding-bottom: 17px; }
+.deadline-choice-button strong { margin-bottom: 0; }
+.deadline-info-button { display: inline-flex; align-items: center; gap: 7px; padding: 9px 14px; border: 1px solid var(--flui-blue); border-radius: 999px; background: transparent; color: var(--flui-blue); font-family: "IBM Plex Mono", monospace; font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; transition: background .18s var(--ease-out), color .18s var(--ease-out), transform .18s var(--ease-out); }
+.deadline-info-button:hover { background: var(--flui-blue); color: white; transform: translateY(-1px); }
+.deadline-info-button:focus-visible, .deadline-popup .icon-button:focus-visible, .deadline-popup .small-blue-button:focus-visible { outline: 3px solid var(--flui-yellow); outline-offset: 3px; }
+.deadline-popup { width: min(480px, 100%); }
+.deadline-popup-kicker { margin: 44px 0 14px; color: var(--flui-blue); font-family: "IBM Plex Mono", monospace; font-size: 10px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
+.deadline-popup h3 { margin-top: 0; font-size: clamp(3.2rem, 11vw, 5rem); }
+.deadline-popup-text { margin: 22px 0 0; color: rgba(0,0,0,.7); font-size: 14px; line-height: 1.6; }
+.deadline-popup-text strong { color: var(--flui-ink); }
+.deadline-popup .small-blue-button { margin-top: 30px; }
+html[data-aparencia="vidro"] .deadline-info-button { border-color: rgba(255,255,255,.8); background: linear-gradient(140deg, rgba(255,255,255,.66), rgba(243,242,240,.42)); box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 8px 20px rgba(0,0,0,.06); -webkit-backdrop-filter: blur(8px) saturate(155%); backdrop-filter: blur(8px) saturate(155%); }
+html[data-aparencia="vidro"] .deadline-info-button:hover { background: var(--flui-blue); color: white; }
+@media (max-width: 760px) {
+  /* Progresso compacto grudado no topo enquanto responde: a pessoa nunca
+     perde em que etapa está, mesmo descendo até as últimas opções. */
+  .flui-page { overflow-x: clip; overflow-y: visible; }
+  .wizard-shell { overflow: visible; }
+  .wizard-rail { position: sticky; top: 0; z-index: 30; min-height: 0; padding: 14px 20px 12px; border-radius: 20px 20px 0 0; }
+  .wizard-rail-bottom { display: none; }
+  .wizard-rail .progress-track { margin-top: 14px; margin-bottom: 8px; }
+  .wizard-content { border-radius: 0 0 20px 20px; background: var(--flui-white); }
+  html[data-aparencia="vidro"] .wizard-content { background: linear-gradient(165deg, rgba(255,255,255,.72), rgba(243,242,240,.58)); }
+  .deadline-choice-button { flex-basis: 100%; }
+  .deadline-popup { padding: 22px 24px 26px; }
+  .deadline-popup-kicker { margin-top: 36px; }
+}
