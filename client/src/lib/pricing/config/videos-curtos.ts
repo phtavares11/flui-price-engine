@@ -1,4 +1,4 @@
-// Configuração da categoria Vídeos Curtos — parâmetros 0.1.0-beta.
+// Configuração da categoria Vídeos Curtos — parâmetros 3.0.0-beta.
 // Especificação aprovada em 21/12/2026. Todos os números são hipóteses a
 // calibrar com projetos reais. Sem multiplicador regional, por decisão do
 // Paulo: região não explica trabalho e não entra no preço.
@@ -6,7 +6,7 @@
 import type { ConfigVideosCurtos } from "../types";
 
 export const videosCurtosConfig: ConfigVideosCurtos = {
-  versao: "videos-curtos@0.1.0-beta",
+  versao: "videos-curtos@3.0.0-beta",
   pisoHorasProjeto: 1.5,
   setup: {
     avulso: 0.3,
@@ -26,6 +26,7 @@ export const videosCurtosConfig: ConfigVideosCurtos = {
   audio: { basico: 0.08, moderado: 0.18, completo: 0.35 },
   cor: { nenhuma: 0.03, simples: 0.08, look: 0.18 },
   revisaoPorRodada: 0.08,
+  revisaoFracaoProjeto: 0.035,
   entregaPorVideo: 0.12,
   eficiencia: {
     unico: [1, 0.95, 0.9, 0.85],
@@ -60,7 +61,19 @@ export const videosCurtosConfig: ConfigVideosCurtos = {
     "canal-estabelecido": 1.1,
     "empresa-comercial": 1.25,
   },
-  urgencia: { ritmoHorasPorDia: 5, adicionalMaximo: 0.5 },
+  dificuldade: { limiar: 25, escala: 94, tetoAdicional: 0.4, expoente: 1.25 },
+  urgencia: {
+    pontos: [
+      [5.5, 1],
+      [7, 1.08],
+      [8, 1.16],
+      [11, 1.45],
+      [14, 1.8],
+      [18, 2.25],
+      [22, 2.65],
+      [30, 3],
+    ],
+  },
   // A tabela dourada usa múltiplos de R$ 10 até R$ 2.000 (ex.: 1.310/1.370).
   arredondamento: { limiar: 2000, passoAbaixo: 10, passoAcima: 50 },
 };

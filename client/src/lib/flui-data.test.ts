@@ -38,6 +38,28 @@ const local: SavedProject = {
   createdAt: "2026-12-17T12:00:00.000Z",
 };
 
+describe("compatibilidade com resultado salvo antigo (pré-v3)", () => {
+  it("resultado sem dificuldade/cargaHoraria continua abrindo", () => {
+    const { dificuldade, cargaHoraria, prazoSugerido, ...antigo } = result;
+    const projetoAntigo = {
+      ...local,
+      result: { ...antigo, modeloVersao: "pricing-v2.0.0-beta" },
+    } as SavedProject;
+    expect(isSavedProject(projetoAntigo)).toBe(true);
+    const saved = projectRowToSaved({
+      id: "antigo-1",
+      titulo: "Projeto antigo",
+      entrada: input,
+      resultado: projetoAntigo.result,
+      modelo_versao: "pricing-v2.0.0-beta",
+      criado_em: local.createdAt,
+    });
+    expect(saved.result.precos).toEqual(result.precos);
+    expect(saved.result.dificuldade).toBeUndefined();
+    expect(saved.result.cargaHoraria).toBeUndefined();
+  });
+});
+
 describe("mapeamento projeto local → servidor", () => {
   it("preserva entrada, resultado e versão do modelo", () => {
     const insert = savedProjectToInsert("user-123", local);
