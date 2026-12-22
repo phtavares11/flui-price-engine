@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { estimarPreco, type EstimativaInput } from "@/lib/pricing";
+import { estimarPreco, type EstimativaInput, type EstimativaVideosCurtosInput } from "@/lib/pricing";
+import { answersFromInput, isSavedProject, resumoProjeto } from "@/components/flui/flui-format";
 import {
   mensagemErroAuth,
   previasRecentes,
@@ -136,5 +137,59 @@ describe("mensagens de erro de autenticação", () => {
     expect(mensagemErroAuth({ message: "User already registered" })).toMatch(/já tem conta/);
     expect(mensagemErroAuth({ message: "qualquer outra coisa" })).toMatch(/Tente novamente/);
     expect(mensagemErroAuth(null)).toMatch(/Tente novamente/);
+  });
+});
+const inputCurtos: EstimativaVideosCurtosInput = {
+  categoria: "videos-curtos",
+  origem: "original",
+  quantidadeVideos: 12,
+  duracaoSegundos: 45,
+  material: "parcial",
+  gancho: "topicos",
+  repeticao: "template",
+  legenda: "animada",
+  broll: "fornecido",
+  motion: "simples",
+  cor: "simples",
+  audio: "moderado",
+  revisoes: 2,
+  cliente: "canal-estabelecido",
+  cadenciaEntrega: "ao-longo-do-mes",
+  prazoDias: null,
+  extras: ["capa-personalizada"],
+};
+
+describe("compatibilidade de projetos salvos", () => {
+  it("mantém YouTube longo antigo e aceita vídeos curtos no mesmo JSON", () => {
+    const resultadoCurtos = estimarPreco(inputCurtos);
+    const projetoCurtos: SavedProject = {
+      id: "curtos-1",
+      title: "Pacote de Reels",
+      answers: inputCurtos,
+      result: resultadoCurtos,
+      createdAt: "2026-12-21T12:00:00.000Z",
+    };
+
+    expect(isSavedProject(local)).toBe(true);
+    expect(isSavedProject(projetoCurtos)).toBe(true);
+    expect(savedProjectToInsert("user-123", projetoCurtos).entrada).toEqual(
+      inputCurtos
+    );
+    expect(answersFromInput(inputCurtos).extrasCurtos).toEqual([
+      "capa-personalizada",
+    ]);
+    // null é a escolha consciente "não sei/sem prazo"; não pode voltar
+    // como undefined ("ainda não escolheu") ao reabrir/ajustar o projeto.
+    expect(answersFromInput(inputCurtos).prazoDias).toBeNull();
+    expect(
+      answersFromInput({ ...inputCurtos, prazoDias: 7 }).prazoDias
+    ).toBe(7);
+    expect(resultadoCurtos.prazoSugerido?.dias).toBe(30);
+    const { prazoSugerido: _semSugestao, ...resultadoAntigo } = resultadoCurtos;
+    expect(
+      isSavedProject({ ...projetoCurtos, result: resultadoAntigo })
+    ).toBe(true);
+    expect(resumoProjeto(projetoCurtos)).toContain("12 VÍDEOS CURTOS");
+    expect(resumoProjeto(local)).toContain("YOUTUBE");
   });
 });
