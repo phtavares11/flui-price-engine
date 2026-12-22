@@ -4,7 +4,7 @@
 // calculadora livre; quem está logado calcula em /calcular sem voltar à
 // landing; projetos, relatos e conta têm páginas próprias. O componente
 // da calculadora é o mesmo nos dois lugares — nada de motor duplicado.
-// Motor v2 (client/src/lib/pricing): YouTube longo e vídeos curtos.
+// Motor v3 (client/src/lib/pricing): esforço × dificuldade × carga horária.
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
@@ -41,7 +41,12 @@ import {
   listarRelatos,
   mensagemErroAuth,
   migrarProjetosLocais,
+  normalizarTituloProjeto,
+  renomearProjeto,
   salvarProjeto,
+  sugestaoTituloProjeto,
+  TITULO_PROJETO_MAX,
+  validarTituloProjeto,
   validarCadastro,
   validarWaitlist,
   type Papel,
@@ -74,8 +79,10 @@ import {
   cadenciaLabels,
   categoriaLabels,
   clienteCurtoLabels,
+  cargaLabels,
   clienteLabels,
   confiancaLabels,
+  dificuldadeLabels,
   corLabels,
   extraCurtoLabels,
   extraLabels,
@@ -184,7 +191,13 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
   const [profilePassword, setProfilePassword] = useState("");
   const [profileRole, setProfileRole] = useState<Papel>("contratante");
   const [profileConsent, setProfileConsent] = useState(false);
-  const [profileTitle, setProfileTitle] = useState("Meu projeto");
+  const [profileTitle, setProfileTitle] = useState("");
+  const [saveOpen, setSaveOpen] = useState(false);
+  const [saveBusy, setSaveBusy] = useState(false);
+  const [renameProject, setRenameProject] = useState<SavedProject | null>(null);
+  const [renameTitle, setRenameTitle] = useState("");
+  const [renameError, setRenameError] = useState("");
+  const [renameBusy, setRenameBusy] = useState(false);
   const [profileError, setProfileError] = useState("");
   const [profileNotice, setProfileNotice] = useState("");
   const [profileBusy, setProfileBusy] = useState(false);
@@ -755,15 +768,62 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
     }
   };
 
-  const saveProject = async (title = "Meu projeto") => {
-    if (!result || !lastInput || !authUser) return;
+  const saveProject = async (title: string): Promise<boolean> => {
+    if (!result || !lastInput || !authUser) return false;
     try {
       const saved = await salvarProjeto(authUser.id, title, lastInput, result);
       setProjects((current) => [saved, ...current]);
       setPendingSave(false);
-      toast.success("Estimativa salva na sua conta. Você a encontra em qualquer dispositivo.");
+      toast.success(`“${saved.title}” salvo na sua conta. Você o encontra em Meus projetos.`);
+      return true;
     } catch {
       toast.error("Não foi possível salvar agora. Tente novamente em instantes.");
+      return false;
+    }
+  };
+
+  // Nome sugerido pelo escopo, único entre os projetos da pessoa: ela edita
+  // antes de salvar e, se apagar tudo, a sugestão volta como fallback.
+  const tituloSugeridoAtual = () =>
+    lastInput
+      ? sugestaoTituloProjeto(lastInput, projects.map((project) => project.title))
+      : "Meu projeto";
+
+  const confirmarSalvar = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSaveBusy(true);
+    const ok = await saveProject(normalizarTituloProjeto(profileTitle, tituloSugeridoAtual()));
+    setSaveBusy(false);
+    if (ok) setSaveOpen(false);
+  };
+
+  const abrirRenomear = (project: SavedProject) => {
+    setRenameProject(project);
+    setRenameTitle(project.title);
+    setRenameError("");
+  };
+
+  const confirmarRenomear = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!renameProject) return;
+    const erro = validarTituloProjeto(renameTitle);
+    if (erro) {
+      setRenameError(erro);
+      return;
+    }
+    setRenameBusy(true);
+    try {
+      const updated = await renomearProjeto(renameProject.id, renameTitle);
+      setProjects((current) =>
+        current.map((project) => (project.id === updated.id ? updated : project)),
+      );
+      setDetailProject((current) => (current?.id === updated.id ? updated : current));
+      setRenameProject(null);
+      toast.success(`Projeto renomeado para “${updated.title}”.`);
+    } catch {
+      setRenameError("Não foi possível renomear agora. Tente novamente em instantes.");
+    } finally {
+      setRenameBusy(false);
     }
   };
 
@@ -777,7 +837,7 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
       acao = null;
     }
     if (!acao && pendingSave && result && lastInput) {
-      acao = { tipo: "salvar", titulo: profileTitle, answers: lastInput, result, criadoEm: Date.now() };
+      acao = { tipo: "salvar", titulo: normalizarTituloProjeto(profileTitle, tituloSugeridoAtual()), answers: lastInput, result, criadoEm: Date.now() };
     }
     if (!acao && pendingReport && result && lastInput) {
       acao = {
@@ -794,7 +854,7 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
     if (!acao) return;
     try {
       if (acao.tipo === "salvar") {
-        const saved = await salvarProjeto(userId, acao.titulo, acao.answers, acao.result);
+        const saved = await salvarProjeto(userId, normalizarTituloProjeto(acao.titulo, sugestaoTituloProjeto(acao.answers, projects.map((project) => project.title))), acao.answers, acao.result);
         setProjects((current) => [saved, ...current]);
         toast.success("Projeto salvo na sua conta — você o encontra em Meus projetos, no menu.");
       } else {
@@ -825,17 +885,19 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
   };
 
   const openSave = () => {
-    if (!result) return;
+    if (!result || !lastInput) return;
     if (!supabaseConfigurado) {
       toast(AVISO_SEM_SUPABASE);
       return;
     }
-    if (authUser) void saveProject(profileTitle);
+    const sugestao = tituloSugeridoAtual();
+    setProfileTitle(sugestao);
+    if (authUser) setSaveOpen(true);
     else {
       if (lastInput) {
         guardarAcaoPendente({
           tipo: "salvar",
-          titulo: profileTitle,
+          titulo: sugestao,
           answers: lastInput,
           result,
           criadoEm: Date.now(),
@@ -915,7 +977,7 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
         if (pendingSave && result && lastInput) {
           guardarAcaoPendente({
             tipo: "salvar",
-            titulo: profileTitle,
+            titulo: normalizarTituloProjeto(profileTitle, tituloSugeridoAtual()),
             answers: lastInput,
             result,
             criadoEm: Date.now(),
@@ -1244,7 +1306,7 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
                   </div>
                 </div></>}
 
-              {answers.categoria === "youtube-longform" && step === 7 && <><h3>EM QUANTOS DIAS<br />ESSE VÍDEO PRECISA<br />FICAR PRONTO?</h3><p className="question-help">O prazo é uma das variáveis que mais mexem no valor: um prazo curto pode incluir adicional de urgência de até 50%, sempre nomeado no resultado. Por isso esta etapa pede uma escolha consciente.</p><label className="deadline-input"><span>Tenho um prazo</span><div><input type="number" min="1" placeholder="—" value={answers.prazoDias ?? ""} onChange={(event) => choose("prazoDias", event.target.value ? Number(event.target.value) : undefined)} aria-label="Prazo solicitado em dias" /><span>dias</span></div></label><div className="deadline-choice-row"><button type="button" className={`text-choice deadline-choice-button ${answers.prazoDias === null ? "selected" : ""}`} onClick={() => choose("prazoDias", toggleSemPrazo(answers.prazoDias))} aria-pressed={answers.prazoDias === null}><span className="text-choice-number">—</span><span><strong>Não sei / sem prazo definido</strong></span><span className="choice-check">{answers.prazoDias === null ? <Check size={16} /> : <ArrowRight size={16} />}</span></button><button type="button" className="deadline-info-button" ref={prazoInfoTriggerRef} onClick={() => setPrazoPopupOpen(true)} aria-haspopup="dialog" aria-label="Como a FLUI sugere o prazo"><Info size={15} />Como a FLUI sugere?</button></div>{answers.prazoDias === undefined && <p className="deadline-guidance">Para ver a estimativa, <strong>informe os dias</strong> ou marque <strong>“Não sei / sem prazo definido”</strong>.</p>}<div className="question-actions"><button className="primary-button" onClick={nextStep} disabled={answers.prazoDias === undefined || (answers.prazoDias !== null && answers.prazoDias < 1)}>Ver estimativa <ArrowRight size={18} /></button></div></>}
+              {answers.categoria === "youtube-longform" && step === 7 && <><h3>EM QUANTOS DIAS<br />ESSE VÍDEO PRECISA<br />FICAR PRONTO?</h3><p className="question-help">O prazo é uma das variáveis que mais mexem no valor: a FLUI transforma o prazo em carga horária — quantas horas por dia o profissional vai trabalhar — e a urgência cresce com essa carga, sempre nomeada no resultado. Por isso esta etapa pede uma escolha consciente.</p><label className="deadline-input"><span>Tenho um prazo</span><div><input type="number" min="1" placeholder="—" value={answers.prazoDias ?? ""} onChange={(event) => choose("prazoDias", event.target.value ? Number(event.target.value) : undefined)} aria-label="Prazo solicitado em dias" /><span>dias</span></div></label><div className="deadline-choice-row"><button type="button" className={`text-choice deadline-choice-button ${answers.prazoDias === null ? "selected" : ""}`} onClick={() => choose("prazoDias", toggleSemPrazo(answers.prazoDias))} aria-pressed={answers.prazoDias === null}><span className="text-choice-number">—</span><span><strong>Não sei / sem prazo definido</strong></span><span className="choice-check">{answers.prazoDias === null ? <Check size={16} /> : <ArrowRight size={16} />}</span></button><button type="button" className="deadline-info-button" ref={prazoInfoTriggerRef} onClick={() => setPrazoPopupOpen(true)} aria-haspopup="dialog" aria-label="Como a FLUI sugere o prazo"><Info size={15} />Como a FLUI sugere?</button></div>{answers.prazoDias === undefined && <p className="deadline-guidance">Para ver a estimativa, <strong>informe os dias</strong> ou marque <strong>“Não sei / sem prazo definido”</strong>.</p>}<div className="question-actions"><button className="primary-button" onClick={nextStep} disabled={answers.prazoDias === undefined || (answers.prazoDias !== null && answers.prazoDias < 1)}>Ver estimativa <ArrowRight size={18} /></button></div></>}
 
               {answers.categoria === "videos-curtos" && step === 1 && <><h3>O QUE VAMOS<br />PRECIFICAR?</h3><p className="question-help">Reels, Shorts ou TikTok: avulso ou pacote. Quantidade e origem mudam o trabalho de verdade.</p>
                 <ChoiceGroup subtitle="De onde vem o material?" selected={answers.origem} onSelect={(value) => choose("origem", value)} options={[
@@ -1312,7 +1374,7 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
                   <div className="duration-chips duration-chips-revisoes">{([1, 2, 3] as const).map((value) => <button key={value} type="button" className={answers.revisoes === value ? "duration-chip selected" : "duration-chip"} onClick={() => choose("revisoes", toggleChoice(answers.revisoes, value))} aria-pressed={answers.revisoes === value}><strong>{value} {value === 1 ? "rodada" : "rodadas"}</strong><small>{value === 2 ? "padrão" : value === 1 ? "escopo fechado" : "mais margem"}</small><span>{value}<i>×</i></span></button>)}</div>
                 </div></>}
 
-              {answers.categoria === "videos-curtos" && step === 5 && <><h3>PARA QUEM<br />SÃO OS VÍDEOS?</h3><p className="question-help">O uso ajusta a referência com teto. O prazo é uma das variáveis que mais mexem no valor: um prazo curto pode incluir adicional de urgência de até 50%, sempre nomeado no resultado. Por isso ele pede uma escolha consciente, separada da cadência de entrega.</p>
+              {answers.categoria === "videos-curtos" && step === 5 && <><h3>PARA QUEM<br />SÃO OS VÍDEOS?</h3><p className="question-help">O uso ajusta a referência com teto. O prazo é uma das variáveis que mais mexem no valor: a FLUI transforma o prazo em carga horária — quantas horas por dia o profissional vai trabalhar — e a urgência cresce com essa carga, sempre nomeada no resultado. Por isso ele pede uma escolha consciente, separada da cadência de entrega.</p>
                 <ChoiceGroup subtitle="Tipo de cliente" selected={answers.cliente} onSelect={(value) => choose("cliente", value)} options={[
                   { value: "criador-comecando", label: clienteCurtoLabels["criador-comecando"], detail: "Perfil pequeno, construindo audiência." },
                   { value: "canal-estabelecido", label: clienteCurtoLabels["canal-estabelecido"], detail: "Audiência, receita ou cadência de publicação." },
@@ -1370,10 +1432,17 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
           </div>
         </div>
 
+        {(result.cargaHoraria || result.dificuldade) && <div className="workload-strip" aria-label="Esforço, prazo, carga horária e dificuldade">
+          <div><span>HORAS ESTIMADAS</span><strong>≈ {formatHours(result.horas.central)}</strong><small>faixa de {formatHours(result.horas.min)} a {formatHours(result.horas.max)}</small></div>
+          {result.cargaHoraria && <div><span>{result.cargaHoraria.origemPrazo === "informado" ? "PRAZO INFORMADO" : "PRAZO SUGERIDO PELA FLUI"}</span><strong>{result.cargaHoraria.prazoDias} {result.cargaHoraria.prazoDias === 1 ? "dia" : "dias"}</strong><small>{result.cargaHoraria.origemPrazo === "informado" ? "prazo que você deu ao profissional" : "referência saudável, sem urgência escondida"}</small></div>}
+          {result.cargaHoraria && <div className={result.cargaHoraria.nivel === "emergencia" ? "workload-alert" : ""}><span>CARGA HORÁRIA</span><strong>≈ {formatHours(result.cargaHoraria.horasPorDia)}/dia</strong><small>{cargaLabels[result.cargaHoraria.nivel]}{result.cargaHoraria.adicionalPercentual > 0 ? ` · urgência +${Math.round(result.cargaHoraria.adicionalPercentual * 100)}%` : " · sem adicional de urgência"}</small></div>}
+          {result.dificuldade && <div><span>DIFICULDADE</span><strong>{dificuldadeLabels[result.dificuldade.nivel]} · {result.dificuldade.indice}/100</strong><small>{result.dificuldade.adicionalPercentual >= 0.01 ? `prêmio de risco +${Math.round(result.dificuldade.adicionalPercentual * 100)}%` : "sem prêmio relevante"}{result.dificuldade.motivos.length > 0 ? ` · ${result.dificuldade.motivos.slice(0, 2).join(", ")}` : ""}</small></div>}
+        </div>}
+        {result.cargaHoraria && result.cargaHoraria.horasPorDia > 14 && <p className="workload-warning" role="alert"><Zap size={16} /><span><strong>Alerta de viabilidade:</strong> ≈ {formatHours(result.cargaHoraria.horasPorDia)} por dia não é urgência comum — é emergência ou equipe. Para uma pessoa só, esse prazo tende a ser inviável sem perda de qualidade.</span></p>}
         {result.ajusteCliente.multiplicador !== 1 && <p className="urgency-note"><Info size={15} />Ajuste de cliente incluído: {result.ajusteCliente.rotulo}.</p>}
-        {result.urgencia && result.urgencia.adicionalPercentual > 0 && <p className="urgency-note"><Zap size={15} />Adicional de urgência incluído: +{Math.round(result.urgencia.adicionalPercentual * 100)}% pelo prazo informado de {result.urgencia.prazoPedidoDias} {result.urgencia.prazoPedidoDias === 1 ? "dia" : "dias"}{result.prazoSugerido ? <> (prazo sugerido pela FLUI: {result.prazoSugerido.dias} dias corridos)</> : null}.</p>}
-        {result.urgencia && result.urgencia.adicionalPercentual === 0 && <p className="urgency-note"><Clock3 size={15} />Prazo informado de {result.urgencia.prazoPedidoDias} dias é confortável para esse escopo — sem adicional de urgência{result.prazoSugerido ? <> (sugerido pela FLUI: {result.prazoSugerido.dias} dias corridos)</> : null}.</p>}
-        {!result.urgencia && <p className="urgency-note urgency-note-sugerido"><Clock3 size={15} /><span><strong>Prazo sugerido pela FLUI: {result.prazoSugerido?.dias} dias corridos</strong> para esse {result.prazoSugerido?.rotulo}. Estimativa sem adicional de urgência; se precisar antes, ajuste o prazo para ver o impacto.</span></p>}
+        {result.urgencia && result.urgencia.adicionalPercentual > 0 && <p className="urgency-note"><Zap size={15} />Adicional de urgência incluído: +{Math.round(result.urgencia.adicionalPercentual * 100)}% pela carga de ≈ {formatHours(result.cargaHoraria?.horasPorDia ?? result.urgencia.cargaHorasPorDia ?? 0)}/dia no prazo informado de {result.urgencia.prazoPedidoDias} {result.urgencia.prazoPedidoDias === 1 ? "dia" : "dias"}{result.prazoSugerido ? <> (prazo sugerido pela FLUI: {result.prazoSugerido.dias} dias corridos)</> : null}.</p>}
+        {result.urgencia && result.urgencia.adicionalPercentual === 0 && <p className="urgency-note"><Clock3 size={15} />Prazo informado de {result.urgencia.prazoPedidoDias} dias pede ≈ {formatHours(result.cargaHoraria?.horasPorDia ?? 0)}/dia — carga saudável, sem adicional de urgência{result.prazoSugerido ? <> (sugerido pela FLUI: {result.prazoSugerido.dias} dias corridos)</> : null}.</p>}
+        {!result.urgencia && <p className="urgency-note urgency-note-sugerido"><Clock3 size={15} /><span><strong>Prazo sugerido pela FLUI: {result.prazoSugerido?.dias} dias corridos</strong> para esse {result.prazoSugerido?.rotulo} — cerca de {formatHours(result.cargaHoraria?.horasPorDia ?? 0)} por dia de trabalho. Estimativa sem adicional de urgência; se precisar antes, ajuste o prazo para ver o impacto na carga e no valor.</span></p>}
 
         <div className="result-details">
           <div className="result-panel">
@@ -1429,6 +1498,7 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
           onNovoProjeto={resetCalculator}
           onRelatar={() => { navigate("/calcular"); window.scrollTo({ top: 0 }); }}
           onAbrirProjeto={setDetailProject}
+          onRenomearProjeto={abrirRenomear}
           onLogout={() => void logout()}
           onDeleteData={() => void handleDeleteData()}
         />
@@ -1438,13 +1508,14 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
 
       {prazoPopupOpen && <div className="modal-layer" role="dialog" aria-modal="true" aria-labelledby="prazo-popup-titulo"><button className="modal-scrim" onClick={() => setPrazoPopupOpen(false)} aria-label="Fechar explicação do prazo sugerido" /><div className="info-modal deadline-popup"><div className="modal-top"><span>FLUI / PRAZO SUGERIDO</span><button className="icon-button" ref={prazoPopupCloseRef} onClick={() => setPrazoPopupOpen(false)} aria-label="Fechar"><X size={19} /></button></div><p className="deadline-popup-kicker">SEM PRAZO DEFINIDO</p><h3 id="prazo-popup-titulo">{prazoSugeridoAtual ? <>{prazoSugeridoAtual.dias} dias<br />corridos.</> : <>Um prazo<br />saudável.</>}</h3><p className="deadline-popup-text">{prazoSugeridoAtual ? <>Para esse {prazoSugeridoAtual.rotulo}, a FLUI sugere <strong>{prazoSugeridoAtual.dias} dias corridos</strong> a partir da duração, da complexidade e do esforço estimado{answers.categoria === "videos-curtos" && (answers.quantidadeVideos ?? 1) > 1 ? ", já contando a quantidade do pacote e a cadência de entrega" : ""}.</> : "A FLUI sugere um prazo saudável a partir da duração, da complexidade e do esforço estimado desse escopo."}</p><p className="deadline-popup-text">É uma referência para quem não sabe quanto tempo dar ao profissional — <strong>não é um prazo imposto</strong> e a estimativa fica <strong>sem adicional de urgência</strong>. Se você precisar antes disso, informe o seu prazo e a FLUI mostra o impacto no valor.</p><button className="small-blue-button" onClick={() => setPrazoPopupOpen(false)}>Entendi <Check size={16} /></button></div></div>}
 
-      {howItWorksOpen && <div className="modal-layer" role="dialog" aria-modal="true" aria-label="Como a estimativa funciona"><button className="modal-scrim" onClick={() => setHowItWorksOpen(false)} aria-label="Fechar explicação" /><div className="info-modal"><div className="modal-top"><span>GUIA RÁPIDO</span><button className="icon-button" onClick={() => setHowItWorksOpen(false)} aria-label="Fechar"><X size={19} /></button></div><h3>Esforço primeiro,<br />preço depois.</h3><div className="guide-list"><div><span>01</span><strong>Horas por etapa</strong><p>Organização, seleção, montagem, áudio, motion e o resto: cada resposta muda as horas da sua etapa, sem multiplicar o projeto inteiro.</p></div><div><span>02</span><strong>Três posicionamentos</strong><p>As mesmas horas valem Economia, Equilíbrio ou Experiência conforme a experiência de quem edita. O Equilíbrio é o preço de referência.</p></div><div><span>03</span><strong>Estimativa beta</strong><p>Os parâmetros ainda estão sendo calibrados com projetos reais — por isso mostramos confiança, faixa de horas e o breakdown completo.</p></div></div><button className="small-blue-button" onClick={() => setHowItWorksOpen(false)}>Entendi <Check size={16} /></button></div></div>}
+      {howItWorksOpen && <div className="modal-layer" role="dialog" aria-modal="true" aria-label="Como a estimativa funciona"><button className="modal-scrim" onClick={() => setHowItWorksOpen(false)} aria-label="Fechar explicação" /><div className="info-modal"><div className="modal-top"><span>GUIA RÁPIDO</span><button className="icon-button" onClick={() => setHowItWorksOpen(false)} aria-label="Fechar"><X size={19} /></button></div><h3>Esforço primeiro,<br />preço depois.</h3><div className="guide-list"><div><span>01</span><strong>Esforço e dificuldade</strong><p>Organização, decupagem do bruto, montagem, áudio, motion e revisões viram horas por etapa. Projeto difícil também carrega um prêmio de risco nomeado, com teto: exige mais decisão e tem menos margem para retrabalho.</p></div><div><span>02</span><strong>Experiência e carga horária</strong><p>As taxas são Economia R$ 35/h, Equilíbrio R$ 55/h e Experiência R$ 90/h. O prazo vira carga: horas estimadas divididas pelos dias. Até cerca de 5,5h/dia é saudável; acima disso a urgência cresce, e acima de 14h/dia é emergência ou equipe.</p></div><div><span>03</span><strong>Estimativa beta</strong><p>Os parâmetros ainda estão sendo calibrados com projetos reais — por isso mostramos confiança, faixa de horas e o breakdown completo.</p></div></div><button className="small-blue-button" onClick={() => setHowItWorksOpen(false)}>Entendi <Check size={16} /></button></div></div>}
 
       {profileOpen && <div className="modal-layer" role="dialog" aria-modal="true" aria-label="Conta FLUI"><button className="modal-scrim" onClick={() => setProfileOpen(false)} aria-label="Fechar janela" /><div className="auth-modal"><div className="modal-top"><span>FLUI / CONTA</span><button className="icon-button" onClick={() => setProfileOpen(false)} aria-label="Fechar"><X size={19} /></button></div><div className="auth-mark"><img src={LOGO_IMAGE} alt="" /></div>
         <h3>{authMode === "cadastrar" ? (pendingSave ? "Salve essa estimativa." : "Crie sua conta.") : authMode === "recuperar" ? "Recuperar senha." : authMode === "nova-senha" ? "Nova senha." : "Bem-vindo de volta."}</h3>
         <p>{!supabaseConfigurado ? AVISO_SEM_SUPABASE : authMode === "cadastrar" ? "Conta de verdade: seus projetos e relatos ficam salvos e você acessa de qualquer dispositivo. A calculadora continua livre, sem conta." : authMode === "recuperar" ? "Digite seu e-mail e enviamos um link para criar uma nova senha." : authMode === "nova-senha" ? "Escolha uma nova senha para a sua conta FLUI." : "Entre para ver seus projetos salvos e seus relatos privados."}</p>
         <form onSubmit={handleAuthSubmit}>
           {authMode === "cadastrar" && <label htmlFor="profile-name">Nome <span className="optional">opcional</span><input id="profile-name" type="text" placeholder="Como podemos te chamar?" value={profileName} onChange={(event) => setProfileName(event.target.value)} /></label>}
+          {pendingSave && authMode !== "recuperar" && authMode !== "nova-senha" && <label htmlFor="profile-title">Nome do projeto<input id="profile-title" type="text" maxLength={TITULO_PROJETO_MAX} placeholder={tituloSugeridoAtual()} value={profileTitle} onChange={(event) => setProfileTitle(event.target.value)} /></label>}
           {authMode !== "nova-senha" && <label htmlFor="profile-email">E-mail<input id="profile-email" autoFocus type="email" placeholder="seu@email.com" value={profileEmail} onChange={(event) => setProfileEmail(event.target.value)} /></label>}
           {authMode !== "recuperar" && <label htmlFor="profile-password">{authMode === "nova-senha" ? "Nova senha" : "Senha"}<input id="profile-password" type="password" autoComplete={authMode === "cadastrar" || authMode === "nova-senha" ? "new-password" : "current-password"} placeholder="••••••••" value={profilePassword} onChange={(event) => setProfilePassword(event.target.value)} /></label>}
           {authMode === "cadastrar" && <>
@@ -1452,7 +1523,6 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
               <p className="question-subtitle">De que lado você está?</p>
               <div className="role-toggle"><button className={profileRole === "contratante" ? "active" : ""} onClick={() => setProfileRole("contratante")} type="button">Contratante</button><button className={profileRole === "prestador" ? "active" : ""} onClick={() => setProfileRole("prestador")} type="button">Prestador</button></div>
             </div>
-            {pendingSave && <label htmlFor="profile-title">Nome do projeto<input id="profile-title" type="text" value={profileTitle} onChange={(event) => setProfileTitle(event.target.value)} /></label>}
             <label className="consent-line"><input type="checkbox" checked={profileConsent} onChange={(event) => setProfileConsent(event.target.checked)} /><span>Aceito que a FLUI guarde meus dados para manter minha conta, projetos e relatos, conforme a <Link href="/privacidade">Política de Privacidade</Link>.</span></label>
           </>}
           {profileError && <p className="form-error" role="alert">{profileError}</p>}
@@ -1464,6 +1534,25 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
           {(authMode === "cadastrar" || authMode === "recuperar") && <button className="text-button" type="button" onClick={() => { setAuthMode("entrar"); setProfileError(""); setProfileNotice(""); }}>Já tem conta? Entrar</button>}
         </div>
         <p className="modal-footnote">Seus projetos e relatos são privados: só você e a FLUI veem.</p>
+      </div></div>}
+
+      {saveOpen && <div className="modal-layer" role="dialog" aria-modal="true" aria-label="Salvar projeto"><button className="modal-scrim" onClick={() => setSaveOpen(false)} aria-label="Fechar" /><div className="auth-modal name-modal"><div className="modal-top"><span>FLUI / SALVAR PROJETO</span><button className="icon-button" onClick={() => setSaveOpen(false)} aria-label="Fechar"><X size={19} /></button></div>
+        <h3>Como esse projeto<br />se chama?</h3>
+        <p>Dê um nome que você reconheça depois na pasta de projetos. Sugerimos um pelo escopo — pode trocar.</p>
+        <form onSubmit={confirmarSalvar}>
+          <label htmlFor="save-title">Nome do projeto<input id="save-title" autoFocus type="text" maxLength={TITULO_PROJETO_MAX} placeholder={tituloSugeridoAtual()} value={profileTitle} onChange={(event) => setProfileTitle(event.target.value)} /></label>
+          <button className="primary-button full-button" type="submit" disabled={saveBusy}>{saveBusy ? "Salvando…" : "Salvar projeto"}<Save size={17} /></button>
+        </form>
+      </div></div>}
+
+      {renameProject && <div className="modal-layer" role="dialog" aria-modal="true" aria-label="Renomear projeto"><button className="modal-scrim" onClick={() => setRenameProject(null)} aria-label="Fechar" /><div className="auth-modal name-modal"><div className="modal-top"><span>FLUI / RENOMEAR</span><button className="icon-button" onClick={() => setRenameProject(null)} aria-label="Fechar"><X size={19} /></button></div>
+        <h3>Renomear<br />projeto.</h3>
+        <p>O novo nome aparece na lista, no detalhe e na pasta da sua conta.</p>
+        <form onSubmit={confirmarRenomear}>
+          <label htmlFor="rename-title">Nome do projeto<input id="rename-title" autoFocus type="text" maxLength={TITULO_PROJETO_MAX} value={renameTitle} onChange={(event) => { setRenameTitle(event.target.value); setRenameError(""); }} aria-invalid={renameError ? true : undefined} /></label>
+          {renameError && <p className="form-error" role="alert">{renameError}</p>}
+          <button className="primary-button full-button" type="submit" disabled={renameBusy}>{renameBusy ? "Salvando…" : "Salvar nome"}<Check size={17} /></button>
+        </form>
       </div></div>}
 
       {detailProject && <div className="modal-layer" role="dialog" aria-modal="true" aria-label="Detalhe do projeto"><button className="modal-scrim" onClick={() => setDetailProject(null)} aria-label="Fechar detalhe" /><div className="detail-modal"><div className="modal-top"><span>PROJETO / {formatDate(detailProject.createdAt)}</span><button className="icon-button" onClick={() => setDetailProject(null)} aria-label="Fechar"><X size={19} /></button></div><h3>{detailProject.title}</h3><p className="detail-subtitle">{detailProject.answers.categoria === "videos-curtos" ? `Vídeos curtos · ${detailProject.answers.quantidadeVideos} × ${detailProject.answers.duracaoSegundos}s` : `YouTube · ${detailProject.answers.duracaoMinutos} minutos`} · estimativa beta</p><div className="detail-columns"><div><span className="kicker">CONFIGURAÇÃO</span><dl className="detail-list">
@@ -1502,9 +1591,11 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
         <span>Equilíbrio · referência <strong>{formatCurrency(detailProject.result.precos.equilibrio)}</strong></span>
         <span>Experiência <strong>{formatCurrency(detailProject.result.precos.experiencia)}</strong></span>
         {detailProject.result.precosPorVideo && (detailProject.result.quantidadeVideos ?? 1) > 1 && <small>Equilíbrio médio: {formatCurrency(detailProject.result.precosPorVideo.equilibrio)} por vídeo.</small>}<small>≈ {formatHours(detailProject.result.horas.central)} de trabalho (entre {formatHours(detailProject.result.horas.min)} e {formatHours(detailProject.result.horas.max)}) · confiança {confiancaLabels[detailProject.result.confianca.nivel].toLowerCase()} · {detailProject.result.modeloVersao}</small>
+        {detailProject.result.dificuldade && <small>Dificuldade {dificuldadeLabels[detailProject.result.dificuldade.nivel].toLowerCase()} ({detailProject.result.dificuldade.indice}/100){detailProject.result.dificuldade.adicionalPercentual >= 0.01 ? `, prêmio de risco +${Math.round(detailProject.result.dificuldade.adicionalPercentual * 100)}%` : ""}.</small>}
+        {detailProject.result.cargaHoraria && <small>Carga de ≈ {formatHours(detailProject.result.cargaHoraria.horasPorDia)}/dia no prazo {detailProject.result.cargaHoraria.origemPrazo} de {detailProject.result.cargaHoraria.prazoDias} dia(s) — {cargaLabels[detailProject.result.cargaHoraria.nivel].toLowerCase()}.</small>}
         {detailProject.result.ajusteCliente.multiplicador !== 1 && <small>Inclui ajuste de cliente: {detailProject.result.ajusteCliente.rotulo}.</small>}
         {detailProject.result.urgencia && detailProject.result.urgencia.adicionalPercentual > 0 && <small>Inclui adicional de urgência de +{Math.round(detailProject.result.urgencia.adicionalPercentual * 100)}%.</small>}{!detailProject.answers.prazoDias && prazoSugeridoDetalhe && <small>Prazo sugerido pela FLUI, sem adicional de urgência.</small>}
-      </div></div></div><div className="detail-actions"><button className="line-button" onClick={() => openSavedResult(detailProject)}><RefreshCw size={16} />Ver resultado</button><button className="danger-button" onClick={() => void deleteProject(detailProject.id)}><Trash2 size={16} />Excluir</button></div></div></div>}
+      </div></div></div><div className="detail-actions"><button className="line-button" onClick={() => abrirRenomear(detailProject)}><Pencil size={16} />Renomear</button><button className="line-button" onClick={() => openSavedResult(detailProject)}><RefreshCw size={16} />Ver resultado</button><button className="danger-button" onClick={() => void deleteProject(detailProject.id)}><Trash2 size={16} />Excluir</button></div></div></div>}
     </main>
   );
 }

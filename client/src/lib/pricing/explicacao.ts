@@ -32,6 +32,8 @@ export function gerarExplicacao(
     | "taxaAplicada"
     | "ajusteCliente"
     | "prazoSugerido"
+    | "dificuldade"
+    | "cargaHoraria"
     | "urgencia"
   >
 ): string {
@@ -53,14 +55,31 @@ export function gerarExplicacao(
   const sugestao = parcial.prazoSugerido
     ? ` Prazo sugerido pela FLUI: ${parcial.prazoSugerido.dias} dias corridos para esse ${parcial.prazoSugerido.rotulo}.`
     : "";
+  const carga = parcial.cargaHoraria
+    ? ` A carga é de cerca de ${horasFmt(parcial.cargaHoraria.horasPorDia)}h por dia no prazo ${
+        parcial.cargaHoraria.origemPrazo === "informado"
+          ? "informado"
+          : "sugerido"
+      } de ${parcial.cargaHoraria.prazoDias} dia(s).`
+    : "";
+  const dificuldade =
+    parcial.dificuldade && parcial.dificuldade.adicionalPercentual >= 0.01
+      ? ` A dificuldade é ${parcial.dificuldade.nivel} (${parcial.dificuldade.indice}/100: ${parcial.dificuldade.motivos.join(", ")}), com prêmio de risco de +${Math.round(parcial.dificuldade.adicionalPercentual * 100)}% sobre as horas — projeto difícil exige mais decisão e tem menos margem para retrabalho.`
+      : parcial.dificuldade
+        ? ` A dificuldade é ${parcial.dificuldade.nivel} (${parcial.dificuldade.indice}/100), sem prêmio relevante sobre as horas.`
+        : "";
   const urgencia =
     parcial.urgencia && parcial.urgencia.adicionalPercentual > 0
-      ? `${sugestao} O prazo informado de ${parcial.urgencia.prazoPedidoDias} dia(s) adiciona ${Math.round(
+      ? `${sugestao}${carga} Essa carga adiciona ${Math.round(
           parcial.urgencia.adicionalPercentual * 100
-        )}% de urgência.`
+        )}% de urgência${
+          parcial.cargaHoraria && parcial.cargaHoraria.horasPorDia > 14
+            ? " — acima de 14h/dia, isso é emergência ou equipe, não urgência comum"
+            : ""
+        }.`
       : parcial.urgencia
-        ? `${sugestao} O prazo informado de ${parcial.urgencia.prazoPedidoDias} dia(s) é confortável para esse escopo, sem adicional de urgência.`
-        : `${sugestao} Como não há prazo imposto, a estimativa está sem adicional de urgência; se precisar antes do prazo sugerido, ajuste o prazo para ver o impacto.`;
+        ? `${sugestao}${carga} É uma carga saudável para esse escopo, sem adicional de urgência.`
+        : `${sugestao}${carga} Como não há prazo imposto, a estimativa está sem adicional de urgência; se precisar antes do prazo sugerido, ajuste o prazo para ver o impacto na carga e no valor.`;
 
   const escopo =
     input.categoria === "videos-curtos"
@@ -82,7 +101,7 @@ export function gerarExplicacao(
     `(Equilíbrio, ${moeda(parcial.taxaAplicada.equilibrio)}/h)${ajuste}, ` +
     `a referência é ${moeda(parcial.precos.equilibrio)}.${mediaPorVideo} ` +
     `Editores iniciantes tendem a cobrar perto de ${moeda(parcial.precos.economia)}; ` +
-    `especialistas, perto de ${moeda(parcial.precos.experiencia)}.${urgencia} ` +
+    `especialistas, perto de ${moeda(parcial.precos.experiencia)}.${dificuldade}${urgencia} ` +
     `É uma referência para negociar com clareza, não um preço fixo: ` +
     `o valor final depende do profissional e do briefing completo.`
   );

@@ -58,10 +58,45 @@ export function projectRowToSaved(row: ProjectRow): SavedProject {
   };
 }
 
+// Nome do projeto: editável pela pessoa, com sugestão útil por categoria.
+// Nunca vários "Meu projeto" indistinguíveis: a sugestão descreve o escopo
+// e ganha número quando já existe um projeto com o mesmo nome.
+export const TITULO_PROJETO_MAX = 80;
+
+export function normalizarTituloProjeto(titulo: string, fallback: string): string {
+  const limpo = titulo.trim().replace(/\s+/g, " ").slice(0, TITULO_PROJETO_MAX).trim();
+  return limpo || fallback;
+}
+
+export function sugestaoTituloProjeto(
+  answers: EstimativaInput,
+  titulosExistentes: string[] = [],
+): string {
+  const base =
+    answers.categoria === "videos-curtos"
+      ? answers.quantidadeVideos > 1
+        ? `Pacote de ${answers.quantidadeVideos} vídeos curtos`
+        : `Vídeo curto · ${answers.duracaoSegundos}s`
+      : `Vídeo longo · ${answers.duracaoMinutos} min`;
+  const existentes = new Set(titulosExistentes.map((t) => t.trim().toLowerCase()));
+  if (!existentes.has(base.toLowerCase())) return base;
+  for (let n = 2; ; n += 1) {
+    const candidato = `${base} ${n}`;
+    if (!existentes.has(candidato.toLowerCase())) return candidato;
+  }
+}
+
+export function validarTituloProjeto(titulo: string): string {
+  if (!titulo.trim()) return "Dê um nome ao projeto para saber qual é qual depois.";
+  if (titulo.trim().length > TITULO_PROJETO_MAX)
+    return `O nome pode ter até ${TITULO_PROJETO_MAX} caracteres.`;
+  return "";
+}
+
 export function savedProjectToInsert(userId: string, project: SavedProject) {
   return {
     user_id: userId,
-    titulo: project.title.trim() || "Meu projeto",
+    titulo: normalizarTituloProjeto(project.title, sugestaoTituloProjeto(project.answers)),
     entrada: project.answers,
     resultado: project.result,
     modelo_versao: project.result.modeloVersao,
@@ -173,11 +208,27 @@ export async function salvarProjeto(
     .from("projects")
     .insert({
       user_id: userId,
-      titulo: titulo.trim() || "Meu projeto",
+      titulo: normalizarTituloProjeto(titulo, sugestaoTituloProjeto(answers)),
       entrada: answers,
       resultado: result,
       modelo_versao: result.modeloVersao,
     })
+    .select("id, titulo, entrada, resultado, modelo_versao, criado_em")
+    .single();
+  if (error) throw error;
+  return projectRowToSaved(data as ProjectRow);
+}
+
+// Renomear usa a coluna titulo existente; a RLS "projects: dono edita"
+// garante que só o dono altera o próprio projeto.
+export async function renomearProjeto(id: string, titulo: string): Promise<SavedProject> {
+  const erro = validarTituloProjeto(titulo);
+  if (erro) throw new Error(erro);
+  const client = requireSupabase();
+  const { data, error } = await client
+    .from("projects")
+    .update({ titulo: normalizarTituloProjeto(titulo, titulo.trim()) })
+    .eq("id", id)
     .select("id, titulo, entrada, resultado, modelo_versao, criado_em")
     .single();
   if (error) throw error;

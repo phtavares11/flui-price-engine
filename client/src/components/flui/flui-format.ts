@@ -158,6 +158,25 @@ export const confiancaLabels: Record<
   baixa: "Baixa",
 };
 
+export const dificuldadeLabels: Record<
+  NonNullable<EstimativaResult["dificuldade"]>["nivel"],
+  string
+> = {
+  baixa: "Baixa",
+  moderada: "Moderada",
+  alta: "Alta",
+  extrema: "Extrema",
+};
+export const cargaLabels: Record<
+  NonNullable<EstimativaResult["cargaHoraria"]>["nivel"],
+  string
+> = {
+  saudavel: "Carga saudável",
+  apertada: "Carga apertada",
+  urgente: "Carga urgente",
+  emergencia: "Emergência / equipe",
+};
+
 export const formatCurrency = (value: number) =>
   new Intl.NumberFormat("pt-BR", {
     style: "currency",

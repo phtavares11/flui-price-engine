@@ -5,7 +5,7 @@
 // o que muda é a organização. Sem conta, cada página convida a entrar sem
 // quebrar — e depois de entrar a pessoa cai em /conta, como decidido.
 
-import { ArrowRight, ArrowUpRight, CircleUserRound, FilePlus2, Info, LogOut, Trash2 } from "lucide-react";
+import { ArrowRight, ArrowUpRight, CircleUserRound, FilePlus2, Info, LogOut, Pencil, Trash2 } from "lucide-react";
 import { Link } from "wouter";
 import AparenciaControl from "./AparenciaControl";
 import { AVISO_SEM_SUPABASE, supabaseConfigurado } from "@/lib/supabase";
@@ -36,6 +36,7 @@ type AccountSectionsProps = {
   onNovoProjeto: () => void;
   onRelatar: () => void;
   onAbrirProjeto: (project: SavedProject) => void;
+  onRenomearProjeto: (project: SavedProject) => void;
   onLogout: () => void;
   onDeleteData: () => void;
 };
@@ -122,6 +123,7 @@ export default function AccountSections({
   onNovoProjeto,
   onRelatar,
   onAbrirProjeto,
+  onRenomearProjeto,
   onLogout,
   onDeleteData,
 }: AccountSectionsProps) {
@@ -196,7 +198,10 @@ export default function AccountSections({
                   <div><span>Equilíbrio</span><strong>{formatCurrency(project.result.precos.equilibrio)}</strong></div>
                   <div><span>Experiência</span><strong>{formatCurrency(project.result.precos.experiencia)}</strong></div>
                 </div>
-                <button className="project-more" onClick={() => onAbrirProjeto(project)}>Ver mais <ArrowUpRight size={16} /></button>
+                <div className="project-card-actions">
+                  <button className="project-more" onClick={() => onRenomearProjeto(project)} aria-label={`Renomear ${project.title}`}><Pencil size={15} /> Renomear</button>
+                  <button className="project-more" onClick={() => onAbrirProjeto(project)}>Ver mais <ArrowUpRight size={16} /></button>
+                </div>
               </article>
             ))}
           </div>

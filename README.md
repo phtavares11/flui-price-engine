@@ -123,7 +123,15 @@ hospedar servidor próprio, e tudo cabe nos planos gratuitos.
 ## Calibração do motor
 
 Taxas atuais (hipóteses): Economia R$ 35/h, Equilíbrio R$ 55/h,
-Experiência R$ 90/h. A calibração usa horas reais de vídeos, entrevistas
-com editores e relatos de projetos. Mudança de parâmetro = nova versão do
+Experiência R$ 90/h. Desde o engine v3 (`pricing-v3.0.0-beta`), o preço é
+esforço (horas por etapa, com decupagem pelos minutos brutos e revisão como
+fração do projeto) × taxa × prêmio de dificuldade/risco (índice 0–100 das
+respostas, não linear, teto de +40%) × ajuste de cliente × urgência pela
+carga horária (horas estimadas ÷ dias de prazo; até ~5,5h/dia sem adicional,
+curva crescente depois e alerta de emergência/equipe acima de 14h/dia).
+Prazo sugerido nunca gera urgência escondida — só mostra a carga saudável.
+A calibração mira projetos difíceis, mas viáveis; o projeto extremo é só
+teste de estresse. A calibração usa horas reais de vídeos, entrevistas com
+editores e relatos de projetos. Mudança de parâmetro = nova versão do
 modelo (`modeloVersao`/`configVersao` em cada estimativa) e atualização dos
 casos dourados em `client/src/lib/pricing/engine.test.ts`.

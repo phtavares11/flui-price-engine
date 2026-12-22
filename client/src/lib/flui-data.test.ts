@@ -3,6 +3,9 @@ import { estimarPreco, type EstimativaInput, type EstimativaVideosCurtosInput } 
 import { answersFromInput, isSavedProject, resumoProjeto } from "@/components/flui/flui-format";
 import {
   mensagemErroAuth,
+  normalizarTituloProjeto,
+  sugestaoTituloProjeto,
+  validarTituloProjeto,
   previasRecentes,
   projectRowToSaved,
   reportRowToSaved,
@@ -38,6 +41,28 @@ const local: SavedProject = {
   createdAt: "2026-12-17T12:00:00.000Z",
 };
 
+describe("compatibilidade com resultado salvo antigo (pré-v3)", () => {
+  it("resultado sem dificuldade/cargaHoraria continua abrindo", () => {
+    const { dificuldade, cargaHoraria, prazoSugerido, ...antigo } = result;
+    const projetoAntigo = {
+      ...local,
+      result: { ...antigo, modeloVersao: "pricing-v2.0.0-beta" },
+    } as SavedProject;
+    expect(isSavedProject(projetoAntigo)).toBe(true);
+    const saved = projectRowToSaved({
+      id: "antigo-1",
+      titulo: "Projeto antigo",
+      entrada: input,
+      resultado: projetoAntigo.result,
+      modelo_versao: "pricing-v2.0.0-beta",
+      criado_em: local.createdAt,
+    });
+    expect(saved.result.precos).toEqual(result.precos);
+    expect(saved.result.dificuldade).toBeUndefined();
+    expect(saved.result.cargaHoraria).toBeUndefined();
+  });
+});
+
 describe("mapeamento projeto local → servidor", () => {
   it("preserva entrada, resultado e versão do modelo", () => {
     const insert = savedProjectToInsert("user-123", local);
@@ -48,8 +73,8 @@ describe("mapeamento projeto local → servidor", () => {
     expect(insert.modelo_versao).toBe(result.modeloVersao);
   });
 
-  it("usa título padrão quando vazio", () => {
-    expect(savedProjectToInsert("u", { ...local, title: "  " }).titulo).toBe("Meu projeto");
+  it("usa sugestão pelo escopo quando vazio, nunca 'Meu projeto' genérico", () => {
+    expect(savedProjectToInsert("u", { ...local, title: "  " }).titulo).toBe("Vídeo longo · 12 min");
   });
 
   it("converte linha do banco de volta para a tela", () => {
@@ -65,6 +90,54 @@ describe("mapeamento projeto local → servidor", () => {
     expect(saved.title).toBe("Vídeo do canal");
     expect(saved.answers).toEqual(input);
     expect(saved.result.precos.equilibrio).toBe(result.precos.equilibrio);
+  });
+});
+
+describe("nome do projeto", () => {
+  const curtos: EstimativaVideosCurtosInput = {
+    categoria: "videos-curtos",
+    origem: "original",
+    quantidadeVideos: 12,
+    duracaoSegundos: 45,
+    material: "organizado",
+    gancho: "roteiro-pronto",
+    repeticao: "serie",
+    legenda: "animada",
+    motion: "simples",
+    broll: "fornecido",
+    audio: "moderado",
+    cor: "simples",
+    revisoes: 1,
+    cliente: "criador",
+    cadenciaEntrega: "semanal",
+    prazoDias: null,
+    extras: [],
+  };
+
+  it("sugere nome pelo escopo em cada categoria", () => {
+    expect(sugestaoTituloProjeto(input)).toBe("Vídeo longo · 12 min");
+    expect(sugestaoTituloProjeto(curtos)).toBe("Pacote de 12 vídeos curtos");
+    expect(sugestaoTituloProjeto({ ...curtos, quantidadeVideos: 1 })).toBe("Vídeo curto · 45s");
+  });
+
+  it("numera a sugestão para nunca repetir nome indistinguível", () => {
+    expect(sugestaoTituloProjeto(input, ["Vídeo longo · 12 min"])).toBe("Vídeo longo · 12 min 2");
+    expect(
+      sugestaoTituloProjeto(input, ["vídeo longo · 12 min", "Vídeo longo · 12 min 2"]),
+    ).toBe("Vídeo longo · 12 min 3");
+  });
+
+  it("normaliza espaços, limita tamanho e usa fallback se vazio", () => {
+    expect(normalizarTituloProjeto("  Vídeo   do  canal ", "x")).toBe("Vídeo do canal");
+    expect(normalizarTituloProjeto("   ", "Vídeo longo · 12 min")).toBe("Vídeo longo · 12 min");
+    expect(normalizarTituloProjeto("a".repeat(120), "x")).toHaveLength(80);
+  });
+
+  it("renomear exige nome não vazio e dentro do limite", () => {
+    expect(validarTituloProjeto("")).not.toBe("");
+    expect(validarTituloProjeto("   ")).not.toBe("");
+    expect(validarTituloProjeto("a".repeat(81))).not.toBe("");
+    expect(validarTituloProjeto("Episódio especial")).toBe("");
   });
 });
 
