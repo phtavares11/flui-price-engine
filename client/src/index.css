@@ -560,14 +560,16 @@
 
   .progress-track {
     position: absolute;
-    top: 10px;
+    /* Eixo no centro das bolas: a linha conecta os intervalos e passa
+       atrás das bolas opacas, sem cruzar os números. */
+    top: 50%;
     right: 11px;
     bottom: auto;
     left: 11px;
     width: auto;
     height: 2px;
     margin: 0;
-    transform: none;
+    transform: translateY(-50%);
   }
 
   .progress-steps {
@@ -1148,7 +1150,9 @@ html[data-aparencia="vidro"] .deadline-info-button:hover { background: var(--flu
   .wizard-shell { overflow: visible; }
   .wizard-rail { position: sticky; top: 0; z-index: 30; min-height: 0; padding: 14px 20px 12px; border-radius: 20px 20px 0 0; }
   .wizard-rail-bottom { display: none; }
-  .wizard-rail .progress-track { margin-top: 14px; margin-bottom: 8px; }
+  /* Espaçamento no corpo do progresso, nunca na linha absoluta:
+     margem na linha a deslocava para baixo do centro das bolas. */
+  .wizard-rail .progress-rail-body { margin-top: 14px; margin-bottom: 8px; }
   .wizard-content { border-radius: 0 0 20px 20px; background: var(--flui-white); }
   html[data-aparencia="vidro"] .wizard-content { background: linear-gradient(165deg, rgba(255,255,255,.72), rgba(243,242,240,.58)); }
   .deadline-choice-button { flex-basis: 100%; }
