@@ -43,7 +43,9 @@ export function gerarExplicacao(
       ? ` O prazo de ${parcial.urgencia.prazoPedidoDias} dia(s) adiciona ${Math.round(
           parcial.urgencia.adicionalPercentual * 100,
         )}% de urgência.`
-      : "";
+      : parcial.urgencia
+        ? ` O prazo de ${parcial.urgencia.prazoPedidoDias} dia(s) é confortável para esse escopo, sem adicional de urgência.`
+        : " Sem prazo definido, a estimativa assume ritmo normal, sem adicional de urgência.";
 
   return (
     `Estimamos cerca de ${horasFmt(parcial.horas.central)} horas de trabalho ` +

@@ -29,7 +29,8 @@ export type WizardAnswers = {
   revisoes: 1 | 2 | 3;
   cliente?: Cliente;
   extras: Extra[];
-  prazoDias?: number;
+  // undefined = ainda não escolheu; null = sem prazo definido (escolha consciente).
+  prazoDias?: number | null;
 };
 
 export const HERO_IMAGE = "/images/flui-hero.webp";
@@ -124,11 +125,13 @@ export function isSavedProject(value: unknown): value is SavedProject {
 
 
 // Escala tipográfica do preço conforme o comprimento formatado.
-// Mantém impacto nos valores comuns e contém valores longos no card.
+// Presença editorial máxima: ocupa quase toda a largura útil do card,
+// com respiro seguro; valores longos encolhem só o necessário.
 export function priceLengthClass(value: number) {
   const length = formatCurrency(value).length;
   if (length <= 6) return "preco-curto";
   if (length <= 8) return "preco-medio";
-  if (length <= 10) return "preco-longo";
-  return "preco-muito-longo";
+  if (length <= 9) return "preco-longo";
+  if (length <= 10) return "preco-muito-longo";
+  return "preco-extremo";
 }

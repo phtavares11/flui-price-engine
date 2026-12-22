@@ -129,6 +129,9 @@ describe("invariantes", () => {
 
   it("urgência nunca reduz preço e nunca passa de +50%", () => {
     const semPressa = estimarPreco(cenarioB);
+    expect(semPressa.urgencia).toBeNull();
+    expect(semPressa.explicacao).toContain("Sem prazo definido");
+    expect(semPressa.explicacao).toContain("sem adicional de urgência");
     for (const prazoDias of [1, 2, 3, 5, 30]) {
       const r = estimarPreco({ ...cenarioB, prazoDias });
       expect(r.precos.equilibrio).toBeGreaterThanOrEqual(semPressa.precos.equilibrio);

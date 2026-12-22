@@ -13,7 +13,6 @@ import {
   ArrowRight,
   ArrowUpRight,
   Check,
-  ChevronDown,
   CircleHelp,
   Clock3,
   FilePlus2,
@@ -335,7 +334,7 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
         revisoes: salvo.answers.revisoes,
         cliente: salvo.answers.cliente,
         extras: salvo.answers.extras,
-        prazoDias: salvo.answers.prazoDias ?? undefined,
+        prazoDias: salvo.answers.prazoDias,
       });
       setLastInput(salvo.answers);
       setResult(salvo.result);
@@ -451,8 +450,10 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
         if (!answers.cliente) return "Informe para quem é o vídeo para continuar.";
         return "";
       case 7:
-        if (answers.prazoDias !== undefined && answers.prazoDias < 1)
-          return "Informe um prazo de pelo menos 1 dia ou pule esta etapa.";
+        if (answers.prazoDias === undefined)
+          return "Escolha um prazo ou marque “Sem prazo definido” para ver a estimativa.";
+        if (answers.prazoDias !== null && answers.prazoDias < 1)
+          return "Informe um prazo de pelo menos 1 dia ou marque “Sem prazo definido”.";
         return "";
       default:
         return "";
@@ -519,6 +520,8 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
     }
     setStepError("");
     if (step === 7) {
+      // validateStep garante escolha explícita: número de dias ou null
+      // (sem prazo definido). Prazo nunca é pulado em silêncio.
       finishCalculation(answers.prazoDias ?? null);
       return;
     }
@@ -529,12 +532,6 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
     setStepError("");
     if (step > 1 && step <= 7) setStep((current) => (current - 1) as Step);
     else if (step === 1) setStep(0);
-  };
-
-  const skipDeadline = () => {
-    setAnswers((current) => ({ ...current, prazoDias: undefined }));
-    setStepError("");
-    finishCalculation(null);
   };
 
   const guardarAcaoPendente = (acao: AcaoPendente) => {
@@ -1031,7 +1028,7 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
                   </div>
                 </div></>}
 
-              {step === 7 && <><h3>EM QUANTOS DIAS<br />ESSE VÍDEO PRECISA<br />FICAR PRONTO?</h3><p className="question-help">Opcional — pule se ainda não souber. Um prazo curto pode incluir um adicional de urgência, sempre nomeado no resultado.</p><label className="deadline-input"><span>Prazo solicitado</span><div><input type="number" min="1" placeholder="—" value={answers.prazoDias ?? ""} onChange={(event) => choose("prazoDias", event.target.value ? Number(event.target.value) : undefined)} aria-label="Prazo solicitado em dias" /><span>dias</span></div></label><div className="question-actions"><button className="primary-button" onClick={nextStep}>Ver estimativa <ArrowRight size={18} /></button><button className="skip-button" onClick={skipDeadline}>Pular esta etapa <ChevronDown size={16} /></button></div></>}
+              {step === 7 && <><h3>EM QUANTOS DIAS<br />ESSE VÍDEO PRECISA<br />FICAR PRONTO?</h3><p className="question-help">O prazo é uma das variáveis que mais mexem no valor: um prazo curto pode incluir adicional de urgência de até 50%, sempre nomeado no resultado. Por isso esta etapa pede uma escolha consciente.</p><label className="deadline-input"><span>Tenho um prazo</span><div><input type="number" min="1" placeholder="—" value={answers.prazoDias ?? ""} onChange={(event) => choose("prazoDias", event.target.value ? Number(event.target.value) : undefined)} aria-label="Prazo solicitado em dias" /><span>dias</span></div></label><div className="choice-stack choice-stack-compact deadline-choice"><button type="button" className={`text-choice ${answers.prazoDias === null ? "selected" : ""}`} onClick={() => choose("prazoDias", null)} aria-pressed={answers.prazoDias === null}><span className="text-choice-number">—</span><span><strong>Sem prazo definido</strong><small>Ainda não sei ou não tenho pressa: a estimativa assume ritmo normal, sem adicional de urgência.</small></span><span className="choice-check">{answers.prazoDias === null ? <Check size={16} /> : <ArrowRight size={16} />}</span></button></div>{answers.prazoDias === undefined && <p className="deadline-guidance">Para ver a estimativa, <strong>informe os dias</strong> ou marque <strong>“Sem prazo definido”</strong>.</p>}<div className="question-actions"><button className="primary-button" onClick={nextStep} disabled={answers.prazoDias === undefined || (answers.prazoDias !== null && answers.prazoDias < 1)}>Ver estimativa <ArrowRight size={18} /></button></div></>}
 
               {stepError && <p className="form-error" role="alert">{stepError}</p>}
               {step !== 7 && <div className="question-actions compact"><button className="primary-button" onClick={nextStep}>Continuar <ArrowRight size={18} /></button></div>}
@@ -1059,6 +1056,7 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
         {result.ajusteCliente.multiplicador !== 1 && <p className="urgency-note"><Info size={15} />Ajuste de cliente incluído: {result.ajusteCliente.rotulo}.</p>}
         {result.urgencia && result.urgencia.adicionalPercentual > 0 && <p className="urgency-note"><Zap size={15} />Adicional de urgência incluído: +{Math.round(result.urgencia.adicionalPercentual * 100)}% pelo prazo de {result.urgencia.prazoPedidoDias} {result.urgencia.prazoPedidoDias === 1 ? "dia" : "dias"} (prazo confortável: {result.urgencia.prazoConfortavelDias} dias).</p>}
         {result.urgencia && result.urgencia.adicionalPercentual === 0 && <p className="urgency-note"><Clock3 size={15} />Prazo de {result.urgencia.prazoPedidoDias} dias é confortável para esse escopo — sem adicional de urgência.</p>}
+        {!result.urgencia && <p className="urgency-note"><Clock3 size={15} />Sem prazo definido — estimativa em ritmo normal, sem adicional de urgência. Se surgir um prazo curto, o valor pode subir.</p>}
 
         <div className="result-details">
           <div className="result-panel">
@@ -1161,7 +1159,7 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
         <div><dt>Revisões</dt><dd>{detailProject.answers.revisoes}</dd></div>
         <div><dt>Cliente</dt><dd>{clienteLabels[detailProject.answers.cliente]}</dd></div>
         <div><dt>Extras</dt><dd>{detailProject.answers.extras.length > 0 ? detailProject.answers.extras.map((extra) => extraLabels[extra]).join(", ") : "Nenhum"}</dd></div>
-        <div><dt>Prazo</dt><dd>{detailProject.answers.prazoDias ? `${detailProject.answers.prazoDias} dias` : "Sem pressa"}</dd></div>
+        <div><dt>Prazo</dt><dd>{detailProject.answers.prazoDias ? `${detailProject.answers.prazoDias} dias` : "Sem prazo definido"}</dd></div>
       </dl></div><div><span className="kicker">RESULTADO</span><div className="detail-result">
         <span>Economia <strong>{formatCurrency(detailProject.result.precos.economia)}</strong></span>
         <span>Equilíbrio · referência <strong>{formatCurrency(detailProject.result.precos.equilibrio)}</strong></span>
