@@ -747,11 +747,16 @@
 }
 
 /* Correcoes mobile (auditoria + iPhone 13 do Paulo, 2026-12-17).
-   Overscroll: o fundo do documento e metade mineral (topo) e metade azul
-   (rodape); o conteudo (.flui-page) cobre o documento inteiro, entao o
-   gradiente so aparece ao rolar alem das bordas — branco nunca. */
-html { background: linear-gradient(to bottom, var(--flui-mineral) 0 50%, var(--flui-blue) 50% 100%); }
-body { background: transparent; }
+   Overscroll elástico (rubber-band do Safari): o fundo propagado de
+   html/body pinta a área além das bordas. A tentativa antiga de
+   gradiente metade mineral/metade azul não resolveu no iPhone — o
+   Safari não usa a metade inferior do gradiente para o elástico.
+   Agora lib/overscroll.ts alterna html E body entre mineral (topo) e
+   azul do footer (perto do fim), com histerese. O conteúdo
+   (.flui-page e seções) tem fundo próprio e cobre o documento, então
+   a troca nunca pinta a página visível nem cria faixa. */
+html, body { background-color: var(--flui-mineral); }
+html[data-overscroll="rodape"], html[data-overscroll="rodape"] body { background-color: var(--flui-blue); }
 .account-detail-list dt { flex: 0 0 auto; }
 .account-detail-list dd { min-width: 0; overflow-wrap: anywhere; }
 .folder-head-text { min-width: 0; }
