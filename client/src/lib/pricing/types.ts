@@ -72,6 +72,28 @@ export interface PrazoSugerido {
   rotulo: string;
 }
 
+export type NivelDificuldade = "baixa" | "moderada" | "alta" | "extrema";
+export type NivelCargaHoraria =
+  | "saudavel"
+  | "apertada"
+  | "urgente"
+  | "emergencia";
+
+export interface Dificuldade {
+  indice: number; // 0–100, derivado das respostas
+  nivel: NivelDificuldade;
+  adicionalPercentual: number; // prêmio de risco/senioridade, com teto
+  motivos: string[];
+}
+
+export interface CargaHoraria {
+  horasPorDia: number;
+  prazoDias: number;
+  origemPrazo: "informado" | "sugerido";
+  nivel: NivelCargaHoraria;
+  adicionalPercentual: number; // 0 quando o prazo é sugerido/saudável
+}
+
 export interface LinhaBreakdown {
   rotulo: string;
   horas?: number;
@@ -93,10 +115,17 @@ export interface EstimativaResult {
   ajusteCliente: { multiplicador: number; rotulo: string };
   // Opcional para ler resultados salvos antes do prazo sugerido.
   prazoSugerido?: PrazoSugerido;
+  // Opcionais para ler resultados salvos antes do engine v3.
+  dificuldade?: Dificuldade;
+  cargaHoraria?: CargaHoraria;
   urgencia: {
     prazoConfortavelDias: number;
     prazoPedidoDias: number;
     adicionalPercentual: number;
+    // Campos do v3; ausentes em resultados salvos antigos.
+    cargaHorasPorDia?: number;
+    nivelCarga?: NivelCargaHoraria;
+    multiplicador?: number;
   } | null;
   confianca: {
     pontuacao: number;
@@ -119,7 +148,16 @@ interface ConfigPreco {
   pisoHorasProjeto: number;
   taxas: Record<Posicionamento, number>;
   ajusteCliente: Record<Cliente, number>;
-  urgencia: { ritmoHorasPorDia: number; adicionalMaximo: number };
+  dificuldade: {
+    limiar: number; // abaixo disso, sem prêmio
+    escala: number; // índice em que o prêmio atinge o teto
+    tetoAdicional: number;
+    expoente: number;
+  };
+  urgencia: {
+    // Curva por carga (h/dia → multiplicador), interpolada e com teto.
+    pontos: [number, number][];
+  };
   arredondamento: { limiar: number; passoAbaixo: number; passoAcima: number };
 }
 
@@ -129,14 +167,19 @@ export interface ConfigCategoria extends ConfigPreco {
     parcial: EtapaParams;
     desorganizado: EtapaParams;
   };
-  selecao: { porMinuto: number; fatorVolume: Record<VolumeBruto, number> };
+  selecao: {
+    // Decupagem nasce dos minutos brutos, não só do vídeo final.
+    porMinutoBruto: number;
+    multiplicadorVolume: Record<VolumeBruto, number>;
+  };
   montagem: EtapaParams;
   storytelling: Record<Roteiro, number>; // horas por minuto final
   broll: Record<Broll, number>;
   motion: Record<Motion, EtapaParams>;
   audio: Record<Audio, EtapaParams>;
   cor: Record<Cor, EtapaParams>;
-  revisoes: EtapaParams; // por rodada
+  revisoes: EtapaParams; // piso por rodada
+  revisoesFracaoProjeto: number; // fração do projeto por rodada
   entrega: EtapaParams;
   extras: Record<Extra, EtapaParams>;
   interacoes: {
@@ -164,7 +207,8 @@ export interface ConfigVideosCurtos extends ConfigPreco {
   broll: Record<Broll, number>;
   audio: Record<Audio, number>;
   cor: Record<Cor, number>;
-  revisaoPorRodada: number;
+  revisaoPorRodada: number; // piso por rodada, por vídeo
+  revisaoFracaoProjeto: number; // fração do subtotal por vídeo, por rodada
   entregaPorVideo: number;
   eficiencia: Record<Repeticao, [number, number, number, number]>;
   extras: Record<

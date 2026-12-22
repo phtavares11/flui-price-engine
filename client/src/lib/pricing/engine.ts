@@ -1,8 +1,10 @@
-// FLUI Pricing Engine v2 — função pura, determinística e versionada.
-// Preço = horas (Biblioteca de Esforço) × taxa do posicionamento
-//         × ajuste de cliente (limitado) × (1 + urgência).
-// Cada variável mexe em um lugar só; dificuldade nunca altera a taxa.
-// Sem multiplicador regional: custo de vida não é uma etapa de trabalho.
+// FLUI Pricing Engine v3 — função pura, determinística e versionada.
+// Preço = esforço (horas por etapa) × taxa do posicionamento (35/55/90)
+//         × prêmio de dificuldade/risco (com teto) × ajuste de cliente
+//         × urgência pela carga horária (horas estimadas ÷ dias de prazo).
+// A calibração mira projetos difíceis, mas viáveis; o projeto extremo é
+// só teste de estresse. Sem multiplicador regional: custo de vida não é
+// uma etapa de trabalho.
 
 import { videosCurtosConfig } from "./config/videos-curtos";
 import { youtubeLongformConfig } from "./config/youtube-longform";
@@ -17,11 +19,13 @@ import type {
   EstimativaVideosCurtosInput,
   EstimativaYoutubeInput,
   EtapaParams,
+  Dificuldade,
+  NivelCargaHoraria,
   LinhaBreakdown,
   Posicionamento,
 } from "./types";
 
-export const MODELO_VERSAO = "pricing-v2.0.0-beta";
+export const MODELO_VERSAO = "pricing-v3.0.0-beta";
 
 const OPCOES_COMUNS = {
   material: ["organizado", "parcial", "desorganizado"],
@@ -152,6 +156,149 @@ const ROTULO_CLIENTE: Record<Cliente, string> = {
   "empresa-comercial": "Uso comercial +25%",
 };
 
+type FatorDificuldade = { pontos: number; motivo: string };
+
+function fatoresDificuldade(input: EstimativaInput): FatorDificuldade[] {
+  const fatores: FatorDificuldade[] = [];
+  const add = (pontos: number, motivo: string) => {
+    if (pontos > 0) fatores.push({ pontos, motivo });
+  };
+  add(
+    { organizado: 0, parcial: 5, desorganizado: 12 }[input.material],
+    input.material === "desorganizado"
+      ? "material desorganizado"
+      : "material parcialmente organizado"
+  );
+  add(
+    { nenhum: 0, fornecido: 3, "editor-busca": 8 }[input.broll],
+    input.broll === "editor-busca"
+      ? "editor busca o b-roll"
+      : "b-roll fornecido para selecionar e encaixar"
+  );
+  add(
+    { nenhum: 0, simples: 4, elaborado: 12 }[input.motion],
+    input.motion === "elaborado" ? "motion elaborado" : "motion simples"
+  );
+  add(
+    { basico: 0, moderado: 4, completo: 10 }[input.audio],
+    input.audio === "completo"
+      ? "áudio/design sonoro completo"
+      : "áudio moderado"
+  );
+  add(
+    { nenhuma: 0, simples: 2, look: 7 }[input.cor],
+    input.cor === "look" ? "look de cor elaborado" : "correção de cor"
+  );
+  add((input.revisoes - 1) * 3, `${input.revisoes} rodadas de revisão`);
+  if (input.categoria === "youtube-longform") {
+    add(
+      { "ate-3x": 0, "3x-8x": 4, "mais-8x": 10, "nao-sei": 5 }[
+        input.volumeBruto
+      ],
+      input.volumeBruto === "mais-8x"
+        ? "muito material bruto para decupar"
+        : "volume de material bruto"
+    );
+    add(
+      { fechado: 0, topicos: 5, "sem-roteiro": 12 }[input.roteiro],
+      input.roteiro === "sem-roteiro"
+        ? "narrativa construída na edição, sem roteiro"
+        : "roteiro em tópicos"
+    );
+    add(
+      input.duracaoMinutos >= 30
+        ? 8
+        : input.duracaoMinutos >= 20
+          ? 4
+          : input.duracaoMinutos >= 15
+            ? 2
+            : 0,
+      "duração longa do vídeo final"
+    );
+    add(Math.min(9, new Set(input.extras).size * 3), "extras no escopo");
+  } else {
+    add(
+      { original: 0, adaptacao: 4, corte: 8 }[input.origem],
+      input.origem === "corte"
+        ? "editor encontra os melhores momentos"
+        : "adaptação de conteúdo existente"
+    );
+    add(
+      { pronto: 0, topicos: 5, editor: 12 }[input.gancho],
+      input.gancho === "editor"
+        ? "gancho/estrutura criados pelo editor"
+        : "estrutura a partir de tópicos"
+    );
+    add(
+      { nenhuma: 0, simples: 2, animada: 7 }[input.legenda],
+      input.legenda === "animada"
+        ? "legenda animada palavra a palavra"
+        : "legenda simples"
+    );
+    add(
+      input.duracaoSegundos > 90 ? 4 : input.duracaoSegundos > 60 ? 2 : 0,
+      "duração média longa para vídeo curto"
+    );
+    add(Math.min(9, new Set(input.extras).size * 3), "extras no escopo");
+  }
+  return fatores;
+}
+
+function calcularDificuldade(
+  input: EstimativaInput,
+  config: ConfigPreco
+): Dificuldade {
+  const fatores = fatoresDificuldade(input).sort((a, b) => b.pontos - a.pontos);
+  const indice = Math.min(
+    100,
+    fatores.reduce((total, fator) => total + fator.pontos, 0)
+  );
+  const { limiar, escala, tetoAdicional, expoente } = config.dificuldade;
+  const fracao = Math.min(
+    1,
+    Math.max(0, (indice - limiar) / Math.max(1, escala - limiar))
+  );
+  const adicionalPercentual = tetoAdicional * Math.pow(fracao, expoente);
+  return {
+    indice,
+    nivel:
+      indice >= 85
+        ? "extrema"
+        : indice >= 60
+          ? "alta"
+          : indice >= 35
+            ? "moderada"
+            : "baixa",
+    adicionalPercentual,
+    motivos: fatores.slice(0, 4).map(fator => fator.motivo),
+  };
+}
+
+function multiplicadorUrgencia(cargaHorasPorDia: number, config: ConfigPreco) {
+  const pontos = config.urgencia.pontos;
+  if (cargaHorasPorDia <= pontos[0][0]) return pontos[0][1];
+  for (let i = 0; i < pontos.length - 1; i++) {
+    const [cargaA, multA] = pontos[i];
+    const [cargaB, multB] = pontos[i + 1];
+    if (cargaHorasPorDia <= cargaB) {
+      return (
+        multA +
+        ((multB - multA) * (cargaHorasPorDia - cargaA)) / (cargaB - cargaA)
+      );
+    }
+  }
+  return pontos[pontos.length - 1][1];
+}
+
+const nivelCarga = (cargaHorasPorDia: number): NivelCargaHoraria =>
+  cargaHorasPorDia > 14
+    ? "emergencia"
+    : cargaHorasPorDia > 8
+      ? "urgente"
+      : cargaHorasPorDia > 5.5
+        ? "apertada"
+        : "saudavel";
+
 type CalculoBase = {
   config: ConfigPreco;
   linhas: LinhaBreakdown[];
@@ -193,32 +340,58 @@ function finalizar(
     calculo.prazoConfortavelMinimo
   );
 
+  const dificuldade = calcularDificuldade(input, config);
+
+  // Urgência nasce da carga: quantas horas por dia o prazo exige de uma
+  // pessoa. Prazo sugerido nunca gera adicional — só mostra a carga
+  // saudável correspondente.
   let urgencia: EstimativaResult["urgencia"] = null;
-  let adicionalUrgencia = 0;
+  let multiplicadorUrg = 1;
+  let cargaHoraria: EstimativaResult["cargaHoraria"];
   if (input.prazoDias !== null) {
+    const carga = horasCentral / input.prazoDias;
+    multiplicadorUrg = multiplicadorUrgencia(carga, config);
     const confortavel = Math.max(
-      Math.ceil(horasCentral / config.urgencia.ritmoHorasPorDia) + 1,
+      prazoSugerido.dias,
+      Math.ceil(horasCentral / 5.5),
       calculo.prazoConfortavelMinimo ?? 0
     );
-    if (input.prazoDias < confortavel) {
-      adicionalUrgencia = Math.min(
-        config.urgencia.adicionalMaximo,
-        ((confortavel - input.prazoDias) / confortavel) *
-          config.urgencia.adicionalMaximo
+    if (carga > 14) {
+      avisos.push(
+        `Alerta de viabilidade: ${carga.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}h por dia não é urgência comum — é emergência ou equipe. Para uma pessoa só, esse prazo tende a ser inviável sem perda de qualidade.`
       );
-      if (
-        horasCentral >
-        input.prazoDias * config.urgencia.ritmoHorasPorDia * 2
-      ) {
-        avisos.push(
-          "O prazo pedido pode não ser viável para esse escopo, mesmo com adicional de urgência."
-        );
-      }
+    }
+    if (
+      calculo.prazoConfortavelMinimo &&
+      input.prazoDias < calculo.prazoConfortavelMinimo
+    ) {
+      avisos.push(
+        "O prazo informado comprime a cadência de entrega escolhida; as entregas deixam de ser espalhadas no período."
+      );
     }
     urgencia = {
       prazoConfortavelDias: confortavel,
       prazoPedidoDias: input.prazoDias,
-      adicionalPercentual: adicionalUrgencia,
+      adicionalPercentual: multiplicadorUrg - 1,
+      cargaHorasPorDia: arredondar2(carga),
+      nivelCarga: nivelCarga(carga),
+      multiplicador: multiplicadorUrg,
+    };
+    cargaHoraria = {
+      horasPorDia: arredondar2(carga),
+      prazoDias: input.prazoDias,
+      origemPrazo: "informado",
+      nivel: nivelCarga(carga),
+      adicionalPercentual: multiplicadorUrg - 1,
+    };
+  } else {
+    const carga = horasCentral / prazoSugerido.dias;
+    cargaHoraria = {
+      horasPorDia: arredondar2(carga),
+      prazoDias: prazoSugerido.dias,
+      origemPrazo: "sugerido",
+      nivel: nivelCarga(carga),
+      adicionalPercentual: 0,
     };
   }
 
@@ -232,8 +405,9 @@ function finalizar(
     const bruto =
       horasCentral *
       config.taxas[posicionamento] *
+      (1 + dificuldade.adicionalPercentual) *
       multiplicadorCliente *
-      (1 + adicionalUrgencia);
+      multiplicadorUrg;
     precos[posicionamento] = arredondarComercial(bruto, config);
   }
   if (precos.equilibrio <= precos.economia)
@@ -271,6 +445,8 @@ function finalizar(
       rotulo: ROTULO_CLIENTE[input.cliente],
     },
     prazoSugerido,
+    dificuldade,
+    cargaHoraria,
     urgencia,
   };
 
@@ -298,10 +474,9 @@ function estimarYoutube(input: EstimativaYoutubeInput): EstimativaResult {
         ? horasEtapa(config.organizacao.desorganizado, d)
         : 0);
 
-  let selecao =
-    config.selecao.porMinuto *
-    d *
-    config.selecao.fatorVolume[input.volumeBruto];
+  const minutosBrutos =
+    d * config.selecao.multiplicadorVolume[input.volumeBruto];
+  let selecao = config.selecao.porMinutoBruto * minutosBrutos;
   if (input.material === "desorganizado") {
     selecao *= 1 + config.interacoes.selecaoMaterialDesorganizado;
   }
@@ -316,10 +491,6 @@ function estimarYoutube(input: EstimativaYoutubeInput): EstimativaResult {
   const motion = horasEtapa(config.motion[input.motion], d);
   const audio = horasEtapa(config.audio[input.audio], d);
   const cor = horasEtapa(config.cor[input.cor], d);
-  let revisoes = horasEtapa(config.revisoes, d) * input.revisoes;
-  if (input.motion === "elaborado" && input.audio === "completo") {
-    revisoes *= 1 + config.interacoes.revisoesMotionAudioElaborados;
-  }
   const entrega = horasEtapa(config.entrega, d);
 
   const linhas: LinhaBreakdown[] = [
@@ -341,7 +512,7 @@ function estimarYoutube(input: EstimativaYoutubeInput): EstimativaResult {
           ? "pouco material bruto"
           : input.volumeBruto === "mais-8x"
             ? "muito material bruto para decupar"
-            : "decupagem do material bruto",
+            : `decupagem de cerca de ${Math.round(minutosBrutos)} min brutos`,
     },
     { rotulo: "Montagem", horas: montagem, detalhe: "corte principal e ritmo" },
     {
@@ -387,7 +558,7 @@ function estimarYoutube(input: EstimativaYoutubeInput): EstimativaResult {
     },
     {
       rotulo: "Revisões",
-      horas: revisoes,
+      horas: 0, // preenchido abaixo, como fração do projeto
       detalhe: `${input.revisoes} rodada(s) inclusa(s)`,
     },
     {
@@ -409,6 +580,22 @@ function estimarYoutube(input: EstimativaYoutubeInput): EstimativaResult {
       detalhe: "extra solicitado",
     });
   }
+
+  // Revisão reverbera no projeto inteiro: custa uma fração dele por
+  // rodada, com o piso antigo para o vídeo comum não desinflar.
+  const subtotalSemRevisoes = linhas.reduce(
+    (total, linha) => total + (linha.horas ?? 0),
+    0
+  );
+  let revisoes = Math.max(
+    horasEtapa(config.revisoes, d) * input.revisoes,
+    subtotalSemRevisoes * config.revisoesFracaoProjeto * input.revisoes
+  );
+  if (input.motion === "elaborado" && input.audio === "completo") {
+    revisoes *= 1 + config.interacoes.revisoesMotionAudioElaborados;
+  }
+  const linhaRevisoes = linhas.find(linha => linha.rotulo === "Revisões");
+  if (linhaRevisoes) linhaRevisoes.horas = revisoes;
 
   const somaHoras = linhas.reduce(
     (total, linha) => total + (linha.horas ?? 0),
@@ -562,7 +749,7 @@ function estimarVideosCurtos(
     },
     {
       rotulo: "Revisões",
-      horas: config.revisaoPorRodada * input.revisoes,
+      horas: 0, // preenchido abaixo, como fração do subtotal por vídeo
       detalhe: `${input.revisoes} rodada(s) por vídeo`,
     },
     {
@@ -571,6 +758,20 @@ function estimarVideosCurtos(
       detalhe: "exportação, conferência e envio",
     },
   ];
+
+  const subtotalPorVideoSemRevisoes = porVideo.reduce(
+    (total, linha) => total + (linha.horas ?? 0),
+    0
+  );
+  const linhaRevisoesCurto = porVideo.find(
+    linha => linha.rotulo === "Revisões"
+  );
+  if (linhaRevisoesCurto) {
+    linhaRevisoesCurto.horas = Math.max(
+      config.revisaoPorRodada * input.revisoes,
+      subtotalPorVideoSemRevisoes * config.revisaoFracaoProjeto * input.revisoes
+    );
+  }
 
   const linhas: LinhaBreakdown[] = [
     {
