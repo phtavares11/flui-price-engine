@@ -122,8 +122,8 @@
 .hero-visual { position: absolute; top: 0; right: 0; bottom: 0; width: 48%; overflow: hidden; }
 .hero-visual::before { position: absolute; z-index: 1; inset: 0; background: linear-gradient(90deg, var(--flui-mineral) 0%, rgba(217,217,217,.72) 7%, rgba(217,217,217,0) 31%); content: ""; }
 .hero-visual img { width: 100%; height: 100%; object-fit: cover; object-position: 55% center; mix-blend-mode: multiply; opacity: .86; }
-.hero-visual-caption { position: absolute; z-index: 2; right: 5.5vw; bottom: 45px; display: flex; align-items: flex-end; gap: 22px; padding: 8px 10px; border-radius: 12px; background: rgba(243,242,240,.84); color: rgba(0,0,0,.82); font-size: 10px; line-height: 1.35; }
-.hero-visual-caption span:last-child { color: var(--flui-blue); }
+.hero-visual-caption { position: absolute; z-index: 2; right: 5.5vw; bottom: 45px; display: flex; align-items: flex-end; gap: 22px; color: var(--flui-paper); font-size: 10px; line-height: 1.35; }
+.hero-visual-caption span:last-child { color: var(--flui-paper); }
 .hero-index { position: absolute; right: 5.5vw; bottom: 45px; display: none; font-family: "IBM Plex Mono", monospace; font-size: 11px; }
 .hero-index span { margin: 0 4px; color: var(--flui-blue); }
 .scroll-note { position: absolute; bottom: 35px; left: 6vw; display: flex; align-items: center; gap: 12px; color: rgba(0,0,0,.74); font-family: "IBM Plex Mono", monospace; font-size: 10px; text-transform: uppercase; letter-spacing: .08em; transform: rotate(-90deg) translateX(-100%); transform-origin: left top; }
