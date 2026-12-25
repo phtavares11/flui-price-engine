@@ -111,9 +111,81 @@ import {
   type ExtraCurto,
 } from "@/lib/pricing";
 import { toggleChoice, toggleSemPrazo } from "@/lib/wizard-toggle";
+import {
+  CHAVE_RASCUNHO_WIZARD,
+  lerRascunhoWizard,
+  rascunhoTemProgresso,
+  serializarRascunhoWizard,
+} from "@/lib/wizard-rascunho";
 
 // 0 = intro, 1–7 = wizard (curtos usa 1–6), 8 = processando, 9 = resultado
 type Step = number;
+
+type EstadoInicialWizard = {
+  step: Step;
+  answers: WizardAnswers;
+  result: EstimativaResult | null;
+  lastInput: EstimativaInput | null;
+  origemProjetoSalvo: boolean;
+  rascunhoRestaurado: boolean;
+};
+
+const CHAVE_RESULTADO_ABERTO = "flui-abrir-resultado";
+
+function estadoInicialWizard(pagina: PaginaFlui): EstadoInicialWizard {
+  const vazio: EstadoInicialWizard = {
+    step: 0,
+    answers: initialAnswers,
+    result: null,
+    lastInput: null,
+    origemProjetoSalvo: false,
+    rascunhoRestaurado: false,
+  };
+  if (pagina !== "inicio" && pagina !== "calcular") return vazio;
+  try {
+    // Projeto salvo aberto tem precedência nesta aba e não apaga o rascunho
+    // anterior só por ser visualizado.
+    if (pagina === "calcular") {
+      const brutoSalvo = window.sessionStorage.getItem(CHAVE_RESULTADO_ABERTO);
+      if (brutoSalvo) {
+        const salvo: unknown = JSON.parse(brutoSalvo);
+        if (isSavedProject(salvo)) {
+          return {
+            step: 9,
+            answers: answersFromInput(salvo.answers),
+            result: salvo.result,
+            lastInput: salvo.answers,
+            origemProjetoSalvo: true,
+            rascunhoRestaurado: false,
+          };
+        }
+        window.sessionStorage.removeItem(CHAVE_RESULTADO_ABERTO);
+      }
+    }
+    const bruto = window.localStorage.getItem(CHAVE_RASCUNHO_WIZARD);
+    const rascunho = lerRascunhoWizard(bruto);
+    if (!rascunho) {
+      if (bruto) window.localStorage.removeItem(CHAVE_RASCUNHO_WIZARD);
+      return vazio;
+    }
+    const step = rascunho.step === 8 ? 9 : rascunho.step;
+    return {
+      step,
+      answers: rascunho.answers,
+      // Recalcula com o motor atual: resultado guardado não vira verdade velha
+      // nem aceita preço adulterado no armazenamento local.
+      result:
+        step === 9 && rascunho.lastInput
+          ? estimarPreco(rascunho.lastInput)
+          : null,
+      lastInput: step === 9 ? rascunho.lastInput : null,
+      origemProjetoSalvo: false,
+      rascunhoRestaurado: true,
+    };
+  } catch {
+    return vazio;
+  }
+}
 
 type ChoiceOption<T extends string> = { value: T; label: string; detail: string };
 
@@ -171,11 +243,14 @@ function toAuthUser(user: { id: string; email?: string; user_metadata?: Record<s
 
 export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
   const [, navigate] = useLocation();
+  const [estadoInicial] = useState(() => estadoInicialWizard(pagina));
   const [menuOpen, setMenuOpen] = useState(false);
-  const [step, setStep] = useState<Step>(0);
-  const [answers, setAnswers] = useState<WizardAnswers>(initialAnswers);
-  const [result, setResult] = useState<EstimativaResult | null>(null);
-  const [lastInput, setLastInput] = useState<EstimativaInput | null>(null);
+  const [step, setStep] = useState<Step>(estadoInicial.step);
+  const [answers, setAnswers] = useState<WizardAnswers>(estadoInicial.answers);
+  const [result, setResult] = useState<EstimativaResult | null>(estadoInicial.result);
+  const [lastInput, setLastInput] = useState<EstimativaInput | null>(estadoInicial.lastInput);
+  const [origemProjetoSalvo, setOrigemProjetoSalvo] = useState(estadoInicial.origemProjetoSalvo);
+  const [rascunhoRestaurado, setRascunhoRestaurado] = useState(estadoInicial.rascunhoRestaurado);
   const [howItWorksOpen, setHowItWorksOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [reportSent, setReportSent] = useState(false);
@@ -342,24 +417,26 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pagina]);
 
-  // "Ver resultado" de um projeto salvo abre o resultado em /calcular,
-  // sem obrigar a pessoa a passar pela landing de novo.
+  // Rascunho automático neste aparelho: cada resposta/etapa/resultado é
+  // guardado por até 7 dias. Visualizar um projeto salvo não sobrescreve o
+  // rascunho anterior; ajustar as respostas dele transforma o ajuste em
+  // rascunho atual. Nenhum dado de conta ou segredo entra aqui.
   useEffect(() => {
-    if (pagina !== "calcular") return;
+    if (pagina !== "inicio" && pagina !== "calcular") return;
+    if (origemProjetoSalvo) return;
     try {
-      const bruto = window.sessionStorage.getItem("flui-abrir-resultado");
-      if (!bruto) return;
-      window.sessionStorage.removeItem("flui-abrir-resultado");
-      const salvo = JSON.parse(bruto) as SavedProject;
-      if (!isSavedProject(salvo)) return;
-      setAnswers(answersFromInput(salvo.answers));
-      setLastInput(salvo.answers);
-      setResult(salvo.result);
-      setStep(9);
+      if (!rascunhoTemProgresso(answers, step, initialAnswers) && !result) {
+        window.localStorage.removeItem(CHAVE_RASCUNHO_WIZARD);
+        return;
+      }
+      window.localStorage.setItem(
+        CHAVE_RASCUNHO_WIZARD,
+        serializarRascunhoWizard({ step, answers, lastInput, result }),
+      );
     } catch {
-      // Sem resultado guardado: a calculadora abre do começo, como sempre.
+      // Sem armazenamento local, o wizard continua funcionando nesta tela.
     }
-  }, [pagina]);
+  }, [answers, lastInput, origemProjetoSalvo, pagina, result, step]);
 
   const totalSteps = answers.categoria === "videos-curtos" ? 6 : 7;
 
@@ -428,12 +505,28 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
     scrollTo("calculadora");
   };
 
+  const limparRascunhoLocal = () => {
+    try {
+      window.localStorage.removeItem(CHAVE_RASCUNHO_WIZARD);
+      window.sessionStorage.removeItem(CHAVE_RESULTADO_ABERTO);
+    } catch {
+      // Nada a limpar se o navegador bloquear armazenamento.
+    }
+    setOrigemProjetoSalvo(false);
+    setRascunhoRestaurado(false);
+  };
+
   const beginCalculator = () => {
-    setStep(0);
+    // CTA da home continua de onde a pessoa parou; começar do zero é o
+    // botão explícito "Começar de novo", nunca um efeito colateral.
+    if (!rascunhoTemProgresso(answers, step, initialAnswers) && !result) {
+      setStep(0);
+    }
     irParaCalculadora();
   };
 
   const resetCalculator = () => {
+    limparRascunhoLocal();
     if (pagina === "projetos" || pagina === "relatos" || pagina === "conta") {
       navigate("/calcular");
       window.scrollTo({ top: 0 });
@@ -454,16 +547,28 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
     );
   };
 
+  const registrarAlteracaoResposta = () => {
+    if (origemProjetoSalvo) {
+      try {
+        window.sessionStorage.removeItem(CHAVE_RESULTADO_ABERTO);
+      } catch {
+        // O ajuste vira rascunho local de qualquer forma.
+      }
+      setOrigemProjetoSalvo(false);
+    }
+    setResult(null);
+    setLastInput(null);
+    setStepError("");
+  };
+
   const choose = <K extends keyof WizardAnswers>(key: K, value: WizardAnswers[K]) => {
     setAnswers((current) => ({ ...current, [key]: value }));
-    setStepError("");
+    registrarAlteracaoResposta();
   };
 
   const chooseCategoria = (categoria: Categoria) => {
     setAnswers((current) => ({ ...current, categoria }));
-    setResult(null);
-    setLastInput(null);
-    setStepError("");
+    registrarAlteracaoResposta();
   };
 
   const toggleExtraCurto = (extra: ExtraCurto) => {
@@ -473,7 +578,7 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
         ? current.extrasCurtos.filter((item) => item !== extra)
         : [...current.extrasCurtos, extra],
     }));
-    setStepError("");
+    registrarAlteracaoResposta();
   };
 
   const toggleExtra = (extra: Extra) => {
@@ -483,7 +588,7 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
         ? current.extras.filter((item) => item !== extra)
         : [...current.extras, extra],
     }));
-    setStepError("");
+    registrarAlteracaoResposta();
   };
 
   const validateStep = (): string => {
@@ -1034,6 +1139,11 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
   };
 
   const logout = async () => {
+    limparRascunhoLocal();
+    setAnswers(initialAnswers);
+    setResult(null);
+    setLastInput(null);
+    setStep(0);
     await supabase?.auth.signOut();
     setProjects([]);
     setReports([]);
@@ -1053,6 +1163,11 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
     }
     try {
       await apagarMeusDados(authUser.id);
+      limparRascunhoLocal();
+      setAnswers(initialAnswers);
+      setResult(null);
+      setLastInput(null);
+      setStep(0);
       setProjects([]);
       setReports([]);
       setProfile(null);
@@ -1150,7 +1265,7 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
   const openSavedResult = (project: SavedProject) => {
     setDetailProject(null);
     try {
-      window.sessionStorage.setItem("flui-abrir-resultado", JSON.stringify(project));
+      window.sessionStorage.setItem(CHAVE_RESULTADO_ABERTO, JSON.stringify(project));
     } catch {
       // Sem armazenamento da sessão, a calculadora abre do começo.
     }
@@ -1228,10 +1343,10 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
                   <span className="category-option-copy"><span className="category-option-number">02 · 9:16</span><strong>Vídeos curtos</strong><small>Reels, Shorts e TikTok, avulso ou pacote</small><span className="category-option-arrow" aria-hidden="true">{answers.categoria === "videos-curtos" ? <Check size={17} /> : <ArrowUpRight size={17} />}</span></span>
                 </button>
               </div>
-              <button className="primary-button" onClick={() => setStep(1)}>Começar {answers.categoria === "videos-curtos" ? "vídeos curtos" : "YouTube longo"} <ArrowRight size={18} /></button><div className="intro-footnote"><Zap size={15} /> {authUser ? "Você está na sua conta: salve o projeto ao final." : "Sem login. Leva menos de 2 minutos."}</div><button className="help-link" onClick={() => setHowItWorksOpen(true)}><CircleHelp size={16} />Como a estimativa funciona</button></div>}
+              <button className="primary-button" onClick={() => setStep(1)}>Começar {answers.categoria === "videos-curtos" ? "vídeos curtos" : "YouTube longo"} <ArrowRight size={18} /></button><div className="intro-footnote"><Zap size={15} /> {authUser ? "Você está na sua conta: salve o projeto ao final." : "Sem login. Leva menos de 2 minutos."}</div><button className="help-link" onClick={() => setHowItWorksOpen(true)}><CircleHelp size={16} />Como a estimativa funciona</button>{rascunhoTemProgresso(answers, step, initialAnswers) && <div className="draft-actions"><span className="draft-note">{rascunhoRestaurado ? "Rascunho restaurado neste aparelho" : "Respostas salvas neste aparelho por até 7 dias"}</span><button type="button" className="draft-reset-button" onClick={resetCalculator}><RefreshCw size={15} />Começar de novo</button></div>}</div>}
 
             {step >= 1 && step <= totalSteps && <div className="wizard-question step-enter" key={`${answers.categoria}-${step}`}>
-              <div className="question-top"><p className="eyebrow">{categoriaLabels[answers.categoria].toUpperCase()} · ETAPA {step} / {totalSteps.toString().padStart(2, "0")}</p><button className="back-link" onClick={previousStep}><ArrowLeft size={15} />Voltar</button></div>
+              <div className="question-top"><p className="eyebrow">{categoriaLabels[answers.categoria].toUpperCase()} · ETAPA {step} / {totalSteps.toString().padStart(2, "0")}</p><div className="draft-actions"><button type="button" className="draft-reset-button" onClick={resetCalculator}><RefreshCw size={15} />Começar de novo</button><button className="back-link" onClick={previousStep}><ArrowLeft size={15} />Voltar</button></div></div>
 
               {answers.categoria === "youtube-longform" && step === 1 && <><h3>QUANTO TEMPO VAI DURAR<br />O VÍDEO PRONTO?</h3><p className="question-help">Considere o vídeo final publicado no YouTube, não a quantidade de material bruto.</p><div className="duration-chips">{[{ label: "Vídeo enxuto", sub: "até 5 min", value: 5 }, { label: "Vídeo padrão", sub: "5–10 min", value: 8 }, { label: "Vídeo de canal", sub: "10–15 min", value: 12 }, { label: "Vídeo longo", sub: "15–25 min", value: 20 }, { label: "Vídeo extenso", sub: "25 min+", value: 30 }].map((item) => <button key={item.value} className={answers.duracaoMinutos === item.value ? "duration-chip selected" : "duration-chip"} onClick={() => choose("duracaoMinutos", toggleChoice(answers.duracaoMinutos, item.value))} aria-pressed={answers.duracaoMinutos === item.value}><strong>{item.label}</strong><small>{item.sub}</small><span>{item.value}<i>min</i></span></button>)}</div><label className="exact-duration"><span>Ou digite a duração exata:</span><div><input type="number" min="1" max="240" value={answers.duracaoMinutos ?? ""} onChange={(event) => choose("duracaoMinutos", event.target.value ? Number(event.target.value) : undefined)} aria-label="Duração exata em minutos" /><span>minutos</span></div></label></>}
 
@@ -1422,7 +1537,7 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
 
       {step === 9 && result && <section id="resultado" className="result-section section-pad">
         <div className="section-index"><span>{pagina === "calcular" ? "02" : "04"}</span><span>RESULTADO</span></div>
-        <div className="result-header"><div><p className="kicker">UMA LEITURA DO SEU ESCOPO</p><h2>O valor do<br /><em>seu projeto.</em></h2><p className="beta-badge">Estimativa beta · {result.modeloVersao}</p></div><div className="result-header-actions"><button className="line-button" onClick={() => { setStep(1); window.setTimeout(() => document.getElementById("calculadora")?.scrollIntoView({ behavior: "smooth" }), 30); }}><Pencil size={16} />Ajustar respostas</button><button className="line-button" onClick={resetCalculator}><FilePlus2 size={16} />Calcular novo projeto</button><button className="primary-button" onClick={openSave}><Save size={17} />Salvar projeto</button></div></div>
+        <div className="result-header"><div><p className="kicker">UMA LEITURA DO SEU ESCOPO</p><h2>O valor do<br /><em>seu projeto.</em></h2><p className="beta-badge">Estimativa beta · {result.modeloVersao}</p></div><div className="result-header-actions"><button className="line-button" onClick={() => { if (origemProjetoSalvo) { try { window.sessionStorage.removeItem(CHAVE_RESULTADO_ABERTO); } catch { /* segue como rascunho */ } setOrigemProjetoSalvo(false); } setStep(1); window.setTimeout(() => document.getElementById("calculadora")?.scrollIntoView({ behavior: "smooth" }), 30); }}><Pencil size={16} />Ajustar respostas</button><button className="line-button" onClick={resetCalculator}><FilePlus2 size={16} />Calcular novo projeto</button><button className="primary-button" onClick={openSave}><Save size={17} />Salvar projeto</button></div></div>
         <div className="result-board">
           <div className="result-typical"><span className="result-label">EQUILÍBRIO · {result.categoria === "videos-curtos" && (result.quantidadeVideos ?? 1) > 1 ? `TOTAL DO LOTE · ${result.quantidadeVideos} VÍDEOS` : "PREÇO DE REFERÊNCIA"}</span><strong className={priceLengthClass(result.precos.equilibrio)}>{formatCurrency(result.precos.equilibrio)}</strong>{result.precosPorVideo && (result.quantidadeVideos ?? 1) > 1 && <p className="result-per-video">≈ {formatCurrency(result.precosPorVideo.equilibrio)} por vídeo · {formatHours(result.horasPorVideo ?? 0)} médias por vídeo</p>}<p>≈ {formatHours(result.horas.central)} de trabalho (estimamos entre {formatHours(result.horas.min)} e {formatHours(result.horas.max)}), a {formatCurrency(result.taxaAplicada.equilibrio)}/h de um editor intermediário. É a referência para negociar com clareza — não um preço fixo.</p></div>
           <div className="result-range">
