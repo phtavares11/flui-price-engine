@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /conta
+Disallow: /projetos
+Disallow: /relatos
+
+Sitemap: https://fluibr.com/sitemap.xml
