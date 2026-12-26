@@ -4,4 +4,4 @@ Disallow: /conta
 Disallow: /projetos
 Disallow: /relatos
 
-Sitemap: https://fluibr.com/sitemap.xml
+Sitemap: https://www.fluibr.com/sitemap.xml
