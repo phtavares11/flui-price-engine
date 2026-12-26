@@ -3,15 +3,9 @@
 
   <head>
     <meta charset="UTF-8" />
-    <script>
-      // Tema de aparência salvo neste dispositivo, antes da primeira
-      // pintura, para não piscar o tema errado. Padrão: visual atual.
-      try {
-        if (localStorage.getItem("flui-aparencia") === "vidro") {
-          document.documentElement.dataset.aparencia = "vidro";
-        }
-      } catch (e) {}
-    </script>
+    <!-- Tema salvo neste dispositivo, antes da primeira pintura.
+         Arquivo próprio para a CSP usar script-src 'self' sem inline. -->
+    <script src="/aparencia-init.js"></script>
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1.0" />
