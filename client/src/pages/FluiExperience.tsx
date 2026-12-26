@@ -6,7 +6,14 @@
 // da calculadora é o mesmo nos dois lugares — nada de motor duplicado.
 // Motor v3 (client/src/lib/pricing): esforço × dificuldade × carga horária.
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import {
   ArrowDownRight,
   ArrowLeft,
@@ -117,6 +124,10 @@ import {
   rascunhoTemProgresso,
   serializarRascunhoWizard,
 } from "@/lib/wizard-rascunho";
+import {
+  alinharElementoAoTopo,
+  deveAlinharWizardNaChegada,
+} from "@/lib/wizard-scroll";
 
 // 0 = intro, 1–7 = wizard (curtos usa 1–6), 8 = processando, 9 = resultado
 type Step = number;
@@ -440,13 +451,103 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
 
   const totalSteps = answers.categoria === "videos-curtos" ? 6 : 7;
 
+  // Chegada com rascunho/resultado restaurado: a tela nasce no topo do
+  // wizard, não onde a restauração automática do navegador decidir. No
+  // iPhone, recarregar no meio do wizard deixava a pessoa na lista de
+  // espera. O alinhamento é instantâneo (sem herdar a rolagem suave
+  // global) e ganha uma única conferência depois que fontes/load assentam
+  // o layout — cancelada se a pessoa tocar/rolar antes, para nunca lutar
+  // com quem já está usando a página.
+  const alinharNaChegadaRef = useRef(
+    deveAlinharWizardNaChegada({
+      pagina,
+      hash: typeof window === "undefined" ? "" : window.location.hash,
+      step: estadoInicial.step,
+      temProgresso:
+        estadoInicial.rascunhoRestaurado &&
+        rascunhoTemProgresso(
+          estadoInicial.answers,
+          estadoInicial.step,
+          initialAnswers,
+        ),
+      origemProjetoSalvo: estadoInicial.origemProjetoSalvo,
+    }),
+  );
+  useLayoutEffect(() => {
+    if (!alinharNaChegadaRef.current) return;
+    try {
+      window.history.scrollRestoration = "manual";
+    } catch {
+      // Navegador sem scrollRestoration: o alinhamento abaixo ainda vale.
+    }
+    if (wizardShellRef.current) alinharElementoAoTopo(wizardShellRef.current);
+    // Só na chegada.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (!alinharNaChegadaRef.current) return;
+    let cancelado = false;
+    const alinhar = () => {
+      if (cancelado || !wizardShellRef.current) return;
+      alinharElementoAoTopo(wizardShellRef.current);
+    };
+    const cancelar = () => {
+      cancelado = true;
+    };
+    const aoMostrarPagina = (event: PageTransitionEvent) => {
+      // Volta pelo histórico (bfcache) mantém a posição de quem voltou.
+      if (!event.persisted) alinhar();
+    };
+    const quadro = window.requestAnimationFrame(alinhar);
+    window.addEventListener("load", alinhar);
+    window.addEventListener("pageshow", aoMostrarPagina);
+    document.fonts?.ready.then(alinhar).catch(() => undefined);
+    const interacoes = ["pointerdown", "touchstart", "wheel", "keydown"] as const;
+    interacoes.forEach((tipo) =>
+      window.addEventListener(tipo, cancelar, { passive: true }),
+    );
+    const fim = window.setTimeout(cancelar, 3000);
+    return () => {
+      cancelado = true;
+      window.cancelAnimationFrame(quadro);
+      window.clearTimeout(fim);
+      window.removeEventListener("load", alinhar);
+      window.removeEventListener("pageshow", aoMostrarPagina);
+      interacoes.forEach((tipo) => window.removeEventListener(tipo, cancelar));
+    };
+    // Só na chegada.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Enquanto houver rascunho, recarregar também não deve restaurar a
+  // posição antiga: quem manda é o alinhamento da chegada acima.
+  useEffect(() => {
+    if (pagina !== "inicio" && pagina !== "calcular") return;
+    if (!rascunhoTemProgresso(answers, step, initialAnswers) && !result) return;
+    const preparar = () => {
+      try {
+        window.history.scrollRestoration = "manual";
+      } catch {
+        // Sem suporte, segue o padrão do navegador.
+      }
+    };
+    preparar();
+    window.addEventListener("beforeunload", preparar);
+    return () => window.removeEventListener("beforeunload", preparar);
+  }, [answers, pagina, result, step]);
+
   // No celular cada etapa é mais alta que a tela: a pessoa desce até as
   // opções/Continuar e, sem isto, a etapa seguinte nascia na mesma posição
   // profunda, com topo e progresso fora da tela. Ao trocar de etapa,
-  // voltamos uma única vez ao topo do wizard; selecionar opções não rola.
+  // voltamos uma única vez, sem animação, ao topo do wizard; selecionar
+  // opções não rola. A primeira renderização é da chegada (acima).
+  const etapaAnteriorRef = useRef(step);
   useEffect(() => {
-    if (step < 1 || step > totalSteps) return;
-    wizardShellRef.current?.scrollIntoView({ block: "start", behavior: "auto" });
+    const anterior = etapaAnteriorRef.current;
+    etapaAnteriorRef.current = step;
+    if (anterior === step) return;
+    if ((step < 1 || step > totalSteps) && step !== 9) return;
+    if (wizardShellRef.current) alinharElementoAoTopo(wizardShellRef.current);
   }, [step, totalSteps]);
 
   // Popup do prazo sugerido: Esc fecha; foco entra no fechar e volta ao
