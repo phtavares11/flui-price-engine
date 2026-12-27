@@ -24,6 +24,7 @@ import {
   Clock3,
   FilePlus2,
   Info,
+  Instagram,
   Mail,
   Pencil,
   RefreshCw,
@@ -1720,7 +1721,7 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
         />
       )}
 
-      <footer className="site-footer"><div className="footer-brand"><span className="brand-symbol"><img src={LOGO_IMAGE} alt="" /></span></div><p>Clareza para o trabalho criativo.</p><div className="footer-meta"><Link href="/privacidade">Privacidade</Link><span>PRICE ENGINE / MVP</span><span>© 2026 FLUI</span></div></footer>
+      <footer className="site-footer"><div className="footer-brand"><span className="brand-symbol"><img src={LOGO_IMAGE} alt="" /></span></div><p>Clareza para o trabalho criativo.</p><div className="footer-meta"><a className="footer-social" href="https://www.instagram.com/afluibrasil/" target="_blank" rel="noopener noreferrer" aria-label="Instagram da FLUI: @afluibrasil (abre em nova aba)"><Instagram size={14} aria-hidden="true" /><span>@afluibrasil</span></a><Link href="/privacidade">Privacidade</Link><span>PRICE ENGINE / MVP</span><span>© 2026 FLUI</span></div></footer>
 
       {prazoPopupOpen && <div className="modal-layer" role="dialog" aria-modal="true" aria-labelledby="prazo-popup-titulo"><button className="modal-scrim" onClick={() => setPrazoPopupOpen(false)} aria-label="Fechar explicação do prazo sugerido" /><div className="info-modal deadline-popup"><div className="modal-top"><span>FLUI / PRAZO SUGERIDO</span><button className="icon-button" ref={prazoPopupCloseRef} onClick={() => setPrazoPopupOpen(false)} aria-label="Fechar"><X size={19} /></button></div><p className="deadline-popup-kicker">SEM PRAZO DEFINIDO</p><h3 id="prazo-popup-titulo">{prazoSugeridoAtual ? <>{prazoSugeridoAtual.dias} dias<br />corridos.</> : <>Um prazo<br />saudável.</>}</h3><p className="deadline-popup-text">{prazoSugeridoAtual ? <>Para esse {prazoSugeridoAtual.rotulo}, a FLUI sugere <strong>{prazoSugeridoAtual.dias} dias corridos</strong> a partir da duração, da complexidade e do esforço estimado{answers.categoria === "videos-curtos" && (answers.quantidadeVideos ?? 1) > 1 ? ", já contando a quantidade do pacote e a cadência de entrega" : ""}.</> : "A FLUI sugere um prazo saudável a partir da duração, da complexidade e do esforço estimado desse escopo."}</p><p className="deadline-popup-text">É uma referência para quem não sabe quanto tempo dar ao profissional — <strong>não é um prazo imposto</strong> e a estimativa fica <strong>sem adicional de urgência</strong>. Se você precisar antes disso, informe o seu prazo e a FLUI mostra o impacto no valor.</p><button className="small-blue-button" onClick={() => setPrazoPopupOpen(false)}>Entendi <Check size={16} /></button></div></div>}
 
