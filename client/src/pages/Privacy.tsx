@@ -1,6 +1,6 @@
 // FLUI — Política de Privacidade (LGPD), no mesmo design editorial.
 
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Instagram } from "lucide-react";
 import { Link } from "wouter";
 
 const LOGO_IMAGE = "/images/flui-logo.png";
@@ -110,6 +110,16 @@ export default function Privacy() {
         </div>
         <p>Clareza para o trabalho criativo.</p>
         <div className="footer-meta">
+          <a
+            className="footer-social"
+            href="https://www.instagram.com/afluibrasil/"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Instagram da FLUI: @afluibrasil (abre em nova aba)"
+          >
+            <Instagram size={14} aria-hidden="true" />
+            <span>@afluibrasil</span>
+          </a>
           <span>PRICE ENGINE / MVP</span>
           <span>© 2026 FLUI</span>
         </div>

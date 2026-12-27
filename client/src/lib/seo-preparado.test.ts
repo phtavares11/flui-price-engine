@@ -55,6 +55,7 @@ describe("SEO (www.fluibr.com)", () => {
     const dados = JSON.parse(match![1]);
     expect(dados["@type"]).toBe("WebApplication");
     expect(dados.url).toBe("https://www.fluibr.com/");
+    expect(dados.sameAs).toEqual(["https://www.instagram.com/afluibrasil/"]);
     expect(dados.aggregateRating).toBeUndefined();
     expect(dados.offers).toBeUndefined();
     expect(dados.review).toBeUndefined();
