@@ -8,6 +8,12 @@ export type VolumeBruto = "ate-3x" | "3x-8x" | "mais-8x" | "nao-sei";
 export type Roteiro = "fechado" | "topicos" | "sem-roteiro";
 export type Broll = "nenhum" | "fornecido" | "editor-busca";
 export type Motion = "nenhum" | "simples" | "elaborado";
+// Identidade visual que o motion usa. Quem contrata sabe responder; a
+// densidade de motion continua decisão do editor e do modelo (v7).
+export type IdentidadeVisual =
+  | "pronta-organizada"
+  | "pronta-desorganizada"
+  | "criar";
 export type Audio = "basico" | "moderado" | "completo";
 export type Cor = "nenhuma" | "simples" | "look";
 export type Cliente =
@@ -22,6 +28,11 @@ export type Gancho = "pronto" | "topicos" | "editor";
 export type Repeticao = "unico" | "serie" | "template";
 export type Legenda = "nenhuma" | "simples" | "animada";
 export type CadenciaEntrega = "tudo-junto" | "semanal" | "ao-longo-do-mes";
+export type ComponenteCurto =
+  | "motion"
+  | "montagem"
+  | "audio"
+  | "revisao-exportacao";
 export type ExtraCurto =
   | "capa-personalizada"
   | "roteiros-completos"
@@ -32,6 +43,9 @@ interface EstimativaBase {
   material: Material;
   broll: Broll;
   motion: Motion;
+  // Opcional: projetos salvos antes da v7 não têm o campo; o motor assume
+  // "criar" (abertura cheia) para não subestimar o trabalho.
+  identidadeVisual?: IdentidadeVisual;
   audio: Audio;
   cor: Cor;
   revisoes: 1 | 2 | 3;
@@ -136,6 +150,18 @@ export interface EstimativaResult {
   avisos: string[];
 }
 
+/**
+ * Etapa de motion (hipótese v7): abertura fixa de identidade, cobrada uma
+ * vez, + cenas = minutos animados (duração × densidade interna) com
+ * reaproveitamento de elementos após os 2 primeiros minutos animados.
+ * A densidade nunca é perguntada ao contratante.
+ */
+export interface MotionParams {
+  densidade: number; // fração do vídeo que o modelo assume animada
+  minutosTrabalhoPorMinutoAnimado: number;
+  aberturaCriar: number; // horas, uma vez só, ao criar a identidade
+}
+
 /** Parâmetros de uma etapa: horas = fixo + porMinuto * duração. */
 export interface EtapaParams {
   fixo: number;
@@ -175,7 +201,7 @@ export interface ConfigCategoria extends ConfigPreco {
   montagem: EtapaParams;
   storytelling: Record<Roteiro, number>; // horas por minuto final
   broll: Record<Broll, number>;
-  motion: Record<Motion, EtapaParams>;
+  motion: Record<Motion, MotionParams>;
   audio: Record<Audio, EtapaParams>;
   cor: Record<Cor, EtapaParams>;
   revisoes: EtapaParams; // piso por rodada
@@ -203,16 +229,19 @@ export interface ConfigVideosCurtos extends ConfigPreco {
   montagem: { fixo: number; porSegundo: number };
   gancho: Record<Gancho, number>;
   legenda: Record<Legenda, number>;
-  motion: Record<Motion, number>;
+  motion: Record<Motion, MotionParams>;
   broll: Record<Broll, number>;
   audio: Record<Audio, number>;
   cor: Record<Cor, number>;
   revisaoPorRodada: number; // piso por rodada, por vídeo
   revisaoFracaoProjeto: number; // fração do subtotal por vídeo, por rodada
   entregaPorVideo: number;
-  eficiencia: Record<Repeticao, [number, number, number, number]>;
+  // Reaproveitamento por componente a partir do segundo vídeo (v7):
+  // motion reaproveita muito, montagem médio, áudio pouco, revisão e
+  // exportação nada. Substitui o fator global de eficiência da v3.
+  reaproveitamento: Record<Repeticao, Record<ComponenteCurto, number>>;
   extras: Record<
     ExtraCurto,
-    { horasPorVideo: number; horasFixas: number; usaEficiencia: boolean }
+    { horasPorVideo: number; horasFixas: number; componente: ComponenteCurto }
   >;
 }

@@ -14,6 +14,7 @@ export type {
   Extra,
   ExtraCurto,
   Gancho,
+  IdentidadeVisual,
   Legenda,
   LinhaBreakdown,
   Material,

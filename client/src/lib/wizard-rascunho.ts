@@ -27,6 +27,7 @@ const volumes = new Set(["ate-3x", "3x-8x", "mais-8x", "nao-sei"]);
 const roteiros = new Set(["fechado", "topicos", "sem-roteiro"]);
 const brolls = new Set(["nenhum", "fornecido", "editor-busca"]);
 const motions = new Set(["nenhum", "simples", "elaborado"]);
+const identidades = new Set(["pronta-organizada", "pronta-desorganizada", "criar"]);
 const audios = new Set(["basico", "moderado", "completo"]);
 const cores = new Set(["nenhuma", "simples", "look"]);
 const clientes = new Set([
@@ -98,6 +99,7 @@ export function respostasWizardValidas(value: unknown): value is WizardAnswers {
   if (!opcionalEnum(value.roteiro, roteiros)) return false;
   if (!opcionalEnum(value.broll, brolls)) return false;
   if (!opcionalEnum(value.motion, motions)) return false;
+  if (!opcionalEnum(value.identidadeVisual, identidades)) return false;
   if (!opcionalEnum(value.cor, cores)) return false;
   if (!opcionalEnum(value.audio, audios)) return false;
   if (
@@ -130,6 +132,7 @@ function entradaValida(value: unknown): value is EstimativaInput {
     value.broll !== undefined &&
     opcionalEnum(value.motion, motions) &&
     value.motion !== undefined &&
+    opcionalEnum(value.identidadeVisual, identidades) &&
     opcionalEnum(value.audio, audios) &&
     value.audio !== undefined &&
     opcionalEnum(value.cor, cores) &&

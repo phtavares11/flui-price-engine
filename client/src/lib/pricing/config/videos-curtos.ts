@@ -6,7 +6,7 @@
 import type { ConfigVideosCurtos } from "../types";
 
 export const videosCurtosConfig: ConfigVideosCurtos = {
-  versao: "videos-curtos@3.0.0-beta",
+  versao: "videos-curtos@3.1.0-beta",
   pisoHorasProjeto: 1.5,
   setup: {
     avulso: 0.3,
@@ -21,38 +21,44 @@ export const videosCurtosConfig: ConfigVideosCurtos = {
   montagem: { fixo: 0.35, porSegundo: 0.004 },
   gancho: { pronto: 0.05, topicos: 0.15, editor: 0.3 },
   legenda: { nenhuma: 0, simples: 0.15, animada: 0.35 },
-  motion: { nenhum: 0, simples: 0.2, elaborado: 0.55 },
+  // Motion v7: cenas pela duração; a abertura de identidade entra uma vez
+  // no lote (linha própria no motor), nunca por vídeo.
+  motion: {
+    nenhum: { densidade: 0, minutosTrabalhoPorMinutoAnimado: 0, aberturaCriar: 0 },
+    simples: { densidade: 0.2, minutosTrabalhoPorMinutoAnimado: 50, aberturaCriar: 0.5 },
+    elaborado: { densidade: 0.35, minutosTrabalhoPorMinutoAnimado: 85, aberturaCriar: 2 },
+  },
   broll: { nenhum: 0, fornecido: 0.1, "editor-busca": 0.25 },
   audio: { basico: 0.08, moderado: 0.18, completo: 0.35 },
   cor: { nenhuma: 0.03, simples: 0.08, look: 0.18 },
   revisaoPorRodada: 0.08,
   revisaoFracaoProjeto: 0.035,
   entregaPorVideo: 0.12,
-  eficiencia: {
-    unico: [1, 0.95, 0.9, 0.85],
-    serie: [1, 0.92, 0.85, 0.78],
-    template: [1, 0.9, 0.8, 0.7],
+  reaproveitamento: {
+    unico: { motion: 1, montagem: 1, audio: 1, "revisao-exportacao": 1 },
+    serie: { motion: 0.55, montagem: 0.85, audio: 0.95, "revisao-exportacao": 1 },
+    template: { motion: 0.3, montagem: 0.65, audio: 0.85, "revisao-exportacao": 1 },
   },
   extras: {
     "capa-personalizada": {
       horasPorVideo: 0.2,
       horasFixas: 0,
-      usaEficiencia: true,
+      componente: "motion",
     },
     "roteiros-completos": {
       horasPorVideo: 0.3,
       horasFixas: 0,
-      usaEficiencia: false,
+      componente: "montagem",
     },
     "versoes-adicionais": {
       horasPorVideo: 0.15,
       horasFixas: 0,
-      usaEficiencia: true,
+      componente: "motion",
     },
     "arquivos-editaveis": {
       horasPorVideo: 0,
       horasFixas: 0.2,
-      usaEficiencia: false,
+      componente: "revisao-exportacao",
     },
   },
   taxas: { economia: 35, equilibrio: 55, experiencia: 90 },

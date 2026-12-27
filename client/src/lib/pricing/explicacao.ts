@@ -74,11 +74,11 @@ export function gerarExplicacao(
           parcial.urgencia.adicionalPercentual * 100
         )}% de urgência${
           parcial.cargaHoraria && parcial.cargaHoraria.horasPorDia > 14
-            ? " — acima de 14h/dia, isso é emergência ou equipe, não urgência comum"
+            ? " — acima de 14h/dia, pelas premissas tende a não caber para uma pessoa só — emergência ou equipe, não urgência comum"
             : ""
         }.`
       : parcial.urgencia
-        ? `${sugestao}${carga} É uma carga saudável para esse escopo, sem adicional de urgência.`
+        ? `${sugestao}${carga} Pelas premissas, cabe com folga nesse escopo, sem adicional de urgência.`
         : `${sugestao}${carga} Como não há prazo imposto, a estimativa está sem adicional de urgência; se precisar antes do prazo sugerido, ajuste o prazo para ver o impacto na carga e no valor.`;
 
   const escopo =

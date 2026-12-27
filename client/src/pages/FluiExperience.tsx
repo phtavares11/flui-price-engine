@@ -99,6 +99,7 @@ import {
   formatDate,
   formatHours,
   ganchoLabels,
+  identidadeLabels,
   initialAnswers,
   isSavedProject,
   legendaLabels,
@@ -725,6 +726,11 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
             return "Informe o tipo de legenda para continuar.";
           if (!answers.motion)
             return "Informe o nível de motion para continuar.";
+          if (
+            (answers.motion !== "nenhum" || answers.legenda === "animada") &&
+            !answers.identidadeVisual
+          )
+            return "Informe se a identidade visual já existe para continuar.";
           if (!answers.broll)
             return "Informe como fica o b-roll para continuar.";
           return "";
@@ -782,6 +788,8 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
       case 4:
         if (!answers.motion)
           return "Informe o nível de motion graphics para continuar.";
+        if (answers.motion !== "nenhum" && !answers.identidadeVisual)
+          return "Informe se a identidade visual já existe para continuar.";
         if (!answers.cor) return "Informe o tratamento de cor para continuar.";
         return "";
       case 5:
@@ -851,6 +859,7 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
         legenda,
         broll,
         motion,
+        identidadeVisual: answers.identidadeVisual,
         audio,
         cor,
         revisoes,
@@ -894,6 +903,7 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
       roteiro,
       broll,
       motion,
+      identidadeVisual: answers.identidadeVisual,
       audio,
       cor,
       revisoes,
@@ -1480,9 +1490,14 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
               {answers.categoria === "youtube-longform" && step === 4 && <><h3>MOTION<br />E COR</h3><p className="question-help">Elementos animados e o acabamento visual do vídeo.</p>
                 <ChoiceGroup subtitle="Motion graphics e animações?" selected={answers.motion} onSelect={(value) => choose("motion", value)} options={[
                   { value: "nenhum", label: motionLabels.nenhum, detail: "Só cortes e transições simples." },
-                  { value: "simples", label: motionLabels.simples, detail: "Títulos, lower thirds e zooms." },
-                  { value: "elaborado", label: motionLabels.elaborado, detail: "Animações, gráficos e mapas customizados." },
+                  { value: "simples", label: motionLabels.simples, detail: "Discreto, sem exagero: títulos e lower thirds." },
+                  { value: "elaborado", label: motionLabels.elaborado, detail: "Bastante movimento onde der; o editor decide onde entra." },
                 ]} />
+                {answers.motion && answers.motion !== "nenhum" && <ChoiceGroup subtitle="Você já tem identidade visual pronta?" selected={answers.identidadeVisual} onSelect={(value) => choose("identidadeVisual", value)} options={[
+                  { value: "pronta-organizada", label: identidadeLabels["pronta-organizada"], detail: "Fontes, cores e elementos entregues; é só aplicar." },
+                  { value: "pronta-desorganizada", label: identidadeLabels["pronta-desorganizada"], detail: "Existe um estilo, mas os arquivos vêm soltos e incompletos." },
+                  { value: "criar", label: identidadeLabels.criar, detail: "Começar do zero: fontes, cores, ideias e referências." },
+                ]} />}
                 <ChoiceGroup subtitle="Correção de cor?" selected={answers.cor} onSelect={(value) => choose("cor", value)} options={[
                   { value: "nenhuma", label: corLabels.nenhuma, detail: "Só o ajuste mínimo para não entregar cru." },
                   { value: "simples", label: corLabels.simples, detail: "Equilibrar exposição e cor entre as cenas." },
@@ -1566,9 +1581,14 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
                 ]} />
                 <ChoiceGroup subtitle="Motion e elementos" selected={answers.motion} onSelect={(value) => choose("motion", value)} options={[
                   { value: "nenhum", label: motionLabels.nenhum, detail: "Só cortes e zooms simples." },
-                  { value: "simples", label: motionLabels.simples, detail: "Títulos, destaques e elementos de retenção." },
-                  { value: "elaborado", label: motionLabels.elaborado, detail: "Animações e gráficos customizados." },
+                  { value: "simples", label: motionLabels.simples, detail: "Discreto, sem exagero: títulos e destaques." },
+                  { value: "elaborado", label: motionLabels.elaborado, detail: "Bastante movimento onde der; o editor decide onde entra." },
                 ]} />
+                {((answers.motion && answers.motion !== "nenhum") || answers.legenda === "animada") && <ChoiceGroup subtitle="Você já tem identidade visual pronta?" selected={answers.identidadeVisual} onSelect={(value) => choose("identidadeVisual", value)} options={[
+                  { value: "pronta-organizada", label: identidadeLabels["pronta-organizada"], detail: "Fontes, cores e elementos entregues; é só aplicar." },
+                  { value: "pronta-desorganizada", label: identidadeLabels["pronta-desorganizada"], detail: "Existe um estilo, mas os arquivos vêm soltos e incompletos." },
+                  { value: "criar", label: identidadeLabels.criar, detail: "Começar do zero, uma vez para o lote inteiro." },
+                ]} />}
                 <ChoiceGroup subtitle="B-roll (imagens de apoio)" selected={answers.broll} onSelect={(value) => choose("broll", value)} options={[
                   { value: "nenhum", label: brollLabels.nenhum, detail: "Só o material principal na tela." },
                   { value: "fornecido", label: brollLabels.fornecido, detail: "Você entrega; o editor insere." },
@@ -1655,10 +1675,10 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
           {result.cargaHoraria && <div className={result.cargaHoraria.nivel === "emergencia" ? "workload-alert" : ""}><span>CARGA HORÁRIA</span><strong>≈ {formatHours(result.cargaHoraria.horasPorDia)}/dia</strong><small>{cargaLabels[result.cargaHoraria.nivel]}{result.cargaHoraria.adicionalPercentual > 0 ? ` · urgência +${Math.round(result.cargaHoraria.adicionalPercentual * 100)}%` : " · sem adicional de urgência"}</small></div>}
           {result.dificuldade && <div><span>DIFICULDADE</span><strong>{dificuldadeLabels[result.dificuldade.nivel]} · {result.dificuldade.indice}/100</strong><small>{result.dificuldade.adicionalPercentual >= 0.01 ? `prêmio de risco +${Math.round(result.dificuldade.adicionalPercentual * 100)}%` : "sem prêmio relevante"}{result.dificuldade.motivos.length > 0 ? ` · ${result.dificuldade.motivos.slice(0, 2).join(", ")}` : ""}</small></div>}
         </div>}
-        {result.cargaHoraria && result.cargaHoraria.horasPorDia > 14 && <p className="workload-warning" role="alert"><Zap size={16} /><span><strong>Alerta de viabilidade:</strong> ≈ {formatHours(result.cargaHoraria.horasPorDia)} por dia não é urgência comum — é emergência ou equipe. Para uma pessoa só, esse prazo tende a ser inviável sem perda de qualidade.</span></p>}
+        {result.cargaHoraria && result.cargaHoraria.horasPorDia > 14 && <p className="workload-warning" role="alert"><Zap size={16} /><span><strong>Alerta de viabilidade:</strong> pelas premissas, ≈ {formatHours(result.cargaHoraria.horasPorDia)} por dia tende a não caber para uma pessoa só sem perda de qualidade — é emergência ou equipe. Leitura de risco da estimativa, não garantia.</span></p>}
         {result.ajusteCliente.multiplicador !== 1 && <p className="urgency-note"><Info size={15} />Ajuste de cliente incluído: {result.ajusteCliente.rotulo}.</p>}
         {result.urgencia && result.urgencia.adicionalPercentual > 0 && <p className="urgency-note"><Zap size={15} />Adicional de urgência incluído: +{Math.round(result.urgencia.adicionalPercentual * 100)}% pela carga de ≈ {formatHours(result.cargaHoraria?.horasPorDia ?? result.urgencia.cargaHorasPorDia ?? 0)}/dia no prazo informado de {result.urgencia.prazoPedidoDias} {result.urgencia.prazoPedidoDias === 1 ? "dia" : "dias"}{result.prazoSugerido ? <> (prazo sugerido pela FLUI: {result.prazoSugerido.dias} dias corridos)</> : null}.</p>}
-        {result.urgencia && result.urgencia.adicionalPercentual === 0 && <p className="urgency-note"><Clock3 size={15} />Prazo informado de {result.urgencia.prazoPedidoDias} dias pede ≈ {formatHours(result.cargaHoraria?.horasPorDia ?? 0)}/dia — carga saudável, sem adicional de urgência{result.prazoSugerido ? <> (sugerido pela FLUI: {result.prazoSugerido.dias} dias corridos)</> : null}.</p>}
+        {result.urgencia && result.urgencia.adicionalPercentual === 0 && <p className="urgency-note"><Clock3 size={15} />Prazo informado de {result.urgencia.prazoPedidoDias} dias pede ≈ {formatHours(result.cargaHoraria?.horasPorDia ?? 0)}/dia — pelas premissas, cabe com folga, sem adicional de urgência{result.prazoSugerido ? <> (sugerido pela FLUI: {result.prazoSugerido.dias} dias corridos)</> : null}.</p>}
         {!result.urgencia && <p className="urgency-note urgency-note-sugerido"><Clock3 size={15} /><span><strong>Prazo sugerido pela FLUI: {result.prazoSugerido?.dias} dias corridos</strong> para esse {result.prazoSugerido?.rotulo} — cerca de {formatHours(result.cargaHoraria?.horasPorDia ?? 0)} por dia de trabalho. Estimativa sem adicional de urgência; se precisar antes, ajuste o prazo para ver o impacto na carga e no valor.</span></p>}
 
         <div className="result-details">

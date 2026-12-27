@@ -1,4 +1,4 @@
-// Casos dourados do engine v3 (esforço × dificuldade × carga horária)
+// Casos dourados do engine v3.1 (motion v7: abertura + cenas + reaproveitamento por componente)
 // + invariantes. Taxas mantidas: 35/55/90.
 import { describe, expect, it } from "vitest";
 import { estimarPreco } from "./engine";
@@ -42,17 +42,17 @@ describe("casos dourados da especificação", () => {
     });
   });
 
-  it("B — típico de canal (12 min): 7,5h → 290/460/760", () => {
+  it("B — típico de canal (12 min): 7,7h → 300/470/770", () => {
     const r = estimarPreco(cenarioB);
-    expect(r.horas.central).toBeCloseTo(7.5, 1);
+    expect(r.horas.central).toBeCloseTo(7.7, 1);
     expect(r.precos).toEqual({
-      economia: 290,
-      equilibrio: 460,
-      experiencia: 760,
+      economia: 300,
+      equilibrio: 470,
+      experiencia: 770,
     });
   });
 
-  it("C — complexo (15 min, empresa): 19,8h → 1100/1750/2900", () => {
+  it("C — complexo (15 min, empresa): 25,0h → 1400/2250/3650", () => {
     const r = estimarPreco({
       ...base,
       duracaoMinutos: 15,
@@ -66,23 +66,23 @@ describe("casos dourados da especificação", () => {
       revisoes: 3,
       cliente: "empresa-comercial",
     });
-    expect(r.horas.central).toBeCloseTo(19.8, 1);
+    expect(r.horas.central).toBeCloseTo(25.0, 1);
     expect(r.precos).toEqual({
-      economia: 1100,
-      equilibrio: 1750,
-      experiencia: 2900,
+      economia: 1400,
+      equilibrio: 2250,
+      experiencia: 3650,
     });
   });
 
-  it("D — urgente (= B, prazo 1 dia, carga 7,5h/dia): 330/520/850", () => {
+  it("D — urgente (= B, prazo 1 dia, carga 7,7h/dia): 340/530/870", () => {
     const r = estimarPreco({ ...cenarioB, prazoDias: 1 });
-    expect(r.horas.central).toBeCloseTo(7.5, 1);
-    expect(r.cargaHoraria?.horasPorDia).toBeCloseTo(7.5, 1);
-    expect(r.urgencia?.adicionalPercentual).toBeCloseTo(0.12, 2);
+    expect(r.horas.central).toBeCloseTo(7.7, 1);
+    expect(r.cargaHoraria?.horasPorDia).toBeCloseTo(7.7, 1);
+    expect(r.urgencia?.adicionalPercentual).toBeCloseTo(0.13, 2);
     expect(r.precos).toEqual({
-      economia: 330,
-      equilibrio: 520,
-      experiencia: 850,
+      economia: 340,
+      equilibrio: 530,
+      experiencia: 870,
     });
   });
 });
@@ -228,16 +228,16 @@ const curtoTipico: EstimativaVideosCurtosInput = {
 };
 
 describe("vídeos curtos — cenários dourados A–G", () => {
-  it("A — simples avulso: 1,7h → 60/90/150", () => {
+  it("A — simples avulso: 2,1h → 70/110/190", () => {
     const r = estimarPreco(curtoSimples);
-    expect(r.horas.central).toBeCloseTo(1.7, 1);
+    expect(r.horas.central).toBeCloseTo(2.1, 1);
     expect(r.precos).toEqual({
-      economia: 60,
-      equilibrio: 90,
-      experiencia: 150,
+      economia: 70,
+      equilibrio: 110,
+      experiencia: 190,
     });
-    expect(r.configVersao).toBe("videos-curtos@3.0.0-beta");
-    expect(r.modeloVersao).toBe("pricing-v3.0.0-beta");
+    expect(r.configVersao).toBe("videos-curtos@3.1.0-beta");
+    expect(r.modeloVersao).toBe("pricing-v3.1.0-beta");
     expect(r.taxaAplicada).toEqual({
       economia: 35,
       equilibrio: 55,
@@ -245,17 +245,17 @@ describe("vídeos curtos — cenários dourados A–G", () => {
     });
   });
 
-  it("B — típico avulso: 2,6h → 100/160/260", () => {
+  it("B — típico avulso: 2,9h → 110/180/290", () => {
     const r = estimarPreco(curtoTipico);
-    expect(r.horas.central).toBeCloseTo(2.6, 1);
+    expect(r.horas.central).toBeCloseTo(2.9, 1);
     expect(r.precos).toEqual({
-      economia: 100,
-      equilibrio: 160,
-      experiencia: 260,
+      economia: 110,
+      equilibrio: 180,
+      experiencia: 290,
     });
   });
 
-  it("C — corte de podcast: 2,7h → 110/170/290", () => {
+  it("C — corte de podcast: 3,1h → 130/200/320", () => {
     const r = estimarPreco({
       ...curtoTipico,
       origem: "corte",
@@ -264,15 +264,15 @@ describe("vídeos curtos — cenários dourados A–G", () => {
       gancho: "editor",
       broll: "nenhum",
     });
-    expect(r.horas.central).toBeCloseTo(2.7, 1);
+    expect(r.horas.central).toBeCloseTo(3.1, 1);
     expect(r.precos).toEqual({
-      economia: 110,
-      equilibrio: 170,
-      experiencia: 290,
+      economia: 130,
+      equilibrio: 200,
+      experiencia: 320,
     });
   });
 
-  it("D — marca elaborado: 4,0h → 220/350/570", () => {
+  it("D — marca elaborado: 5,8h → 320/500/820", () => {
     const r = estimarPreco({
       ...curtoTipico,
       duracaoSegundos: 60,
@@ -285,46 +285,46 @@ describe("vídeos curtos — cenários dourados A–G", () => {
       revisoes: 3,
       cliente: "empresa-comercial",
     });
-    expect(r.horas.central).toBeCloseTo(4.0, 1);
+    expect(r.horas.central).toBeCloseTo(5.8, 1);
     expect(r.precos).toEqual({
-      economia: 220,
-      equilibrio: 350,
-      experiencia: 570,
+      economia: 320,
+      equilibrio: 500,
+      experiencia: 820,
     });
   });
 
-  it("E — pacote de 12 simples: 14,5h → 510/800/1310", () => {
+  it("E — pacote de 12 simples: 11,4h → 400/630/1030", () => {
     const r = estimarPreco({
       ...curtoSimples,
       quantidadeVideos: 12,
       repeticao: "template",
     });
-    expect(r.horas.central).toBeCloseTo(14.5, 1);
+    expect(r.horas.central).toBeCloseTo(11.4, 1);
     expect(r.precos).toEqual({
-      economia: 510,
-      equilibrio: 800,
-      experiencia: 1310,
+      economia: 400,
+      equilibrio: 630,
+      experiencia: 1030,
     });
-    expect(r.precosPorVideo?.equilibrio).toBe(67);
+    expect(r.precosPorVideo?.equilibrio).toBe(53);
   });
 
-  it("F — pacote de 12 típicos: 22,7h → 900/1410/2300", () => {
+  it("F — pacote de 12 típicos: 17,8h → 700/1110/1810", () => {
     const r = estimarPreco({
       ...curtoTipico,
       quantidadeVideos: 12,
       repeticao: "template",
     });
-    expect(r.horas.central).toBeCloseTo(22.7, 1);
+    expect(r.horas.central).toBeCloseTo(17.8, 1);
     expect(r.precos).toEqual({
-      economia: 900,
-      equilibrio: 1410,
-      experiencia: 2300,
+      economia: 700,
+      equilibrio: 1110,
+      experiencia: 1810,
     });
-    expect(r.precosPorVideo?.equilibrio).toBe(118);
-    expect(r.horasPorVideo).toBeCloseTo(1.89, 2);
+    expect(r.precosPorVideo?.equilibrio).toBe(93);
+    expect(r.horasPorVideo).toBeCloseTo(1.48, 2);
   });
 
-  it("G — pacote de 30 cortes: 53,9h → 2200/3450/5650", () => {
+  it("G — pacote de 30 cortes: 45,6h → 1860/2900/4800", () => {
     const r = estimarPreco({
       ...curtoTipico,
       origem: "corte",
@@ -335,13 +335,13 @@ describe("vídeos curtos — cenários dourados A–G", () => {
       repeticao: "template",
       broll: "nenhum",
     });
-    expect(r.horas.central).toBeCloseTo(53.9, 1);
+    expect(r.horas.central).toBeCloseTo(45.6, 1);
     expect(r.precos).toEqual({
-      economia: 2200,
-      equilibrio: 3450,
-      experiencia: 5650,
+      economia: 1860,
+      equilibrio: 2900,
+      experiencia: 4800,
     });
-    expect(r.precosPorVideo?.equilibrio).toBe(115);
+    expect(r.precosPorVideo?.equilibrio).toBe(97);
   });
 });
 
@@ -505,8 +505,8 @@ describe("prazo sugerido pela FLUI", () => {
       dias: 14,
       nivel: "complexo",
     });
-    expect(simples.precos.equilibrio).toBe(90);
-    expect(elaborado.precos.equilibrio).toBe(160);
+    expect(simples.precos.equilibrio).toBe(110);
+    expect(elaborado.precos.equilibrio).toBe(180);
     expect(complexo.urgencia).toBeNull();
   });
 
@@ -546,8 +546,8 @@ describe("prazo sugerido pela FLUI", () => {
       cadenciaEntrega: "ao-longo-do-mes",
     });
 
-    expect(pacote12.prazoSugerido?.dias).toBe(10);
-    expect(pacote30.prazoSugerido?.dias).toBe(20);
+    expect(pacote12.prazoSugerido?.dias).toBe(8);
+    expect(pacote30.prazoSugerido?.dias).toBe(18);
     expect(pacoteComplexo30.prazoSugerido?.dias).toBeGreaterThan(14);
     expect(mensal.prazoSugerido?.dias).toBe(30);
     expect(pacoteComplexo30.urgencia).toBeNull();
@@ -612,12 +612,12 @@ describe("engine v3 — dificuldade, carga horária e calibração", () => {
     }
   });
 
-  it("típico de criador com prazo saudável fica pé no chão: 270/420/690", () => {
+  it("típico de criador com prazo saudável fica pé no chão: 270/430/700", () => {
     const r = estimarPreco({ ...cenarioB, cliente: "criador-comecando" });
     expect(r.precos).toEqual({
       economia: 270,
-      equilibrio: 420,
-      experiencia: 690,
+      equilibrio: 430,
+      experiencia: 700,
     });
     expect(r.cargaHoraria?.origemPrazo).toBe("sugerido");
     expect(r.cargaHoraria?.adicionalPercentual).toBe(0);
@@ -628,15 +628,15 @@ describe("engine v3 — dificuldade, carga horária e calibração", () => {
     const seteDias = estimarPreco({ ...dificilViavel, prazoDias: 7 });
     const quatroDias = estimarPreco({ ...dificilViavel, prazoDias: 4 });
     const tresDias = estimarPreco({ ...dificilViavel, prazoDias: 3 });
-    expect(seteDias.horas.central).toBeCloseTo(25.8, 1);
-    expect(seteDias.cargaHoraria?.horasPorDia).toBeCloseTo(3.7, 1);
+    expect(seteDias.horas.central).toBeCloseTo(32.0, 1);
+    expect(seteDias.cargaHoraria?.horasPorDia).toBeCloseTo(4.6, 1);
     expect(seteDias.urgencia?.adicionalPercentual).toBe(0);
-    expect(seteDias.precos.equilibrio).toBe(2350);
-    expect(quatroDias.cargaHoraria?.horasPorDia).toBeCloseTo(6.5, 1);
+    expect(seteDias.precos.equilibrio).toBe(2950);
+    expect(quatroDias.cargaHoraria?.horasPorDia).toBeCloseTo(8.0, 1);
     expect(quatroDias.precos.equilibrio).toBeGreaterThan(
       seteDias.precos.equilibrio
     );
-    expect(tresDias.cargaHoraria?.horasPorDia).toBeCloseTo(8.6, 1);
+    expect(tresDias.cargaHoraria?.horasPorDia).toBeCloseTo(10.7, 1);
     expect(tresDias.precos.equilibrio).toBeGreaterThan(
       quatroDias.precos.equilibrio
     );
@@ -654,14 +654,14 @@ describe("engine v3 — dificuldade, carga horária e calibração", () => {
       extras: ["legendas", "thumbnail", "cortes-verticais"],
       prazoDias: 2,
     });
-    expect(extremo.horas.central).toBeGreaterThan(37);
-    expect(extremo.horas.central).toBeLessThan(48);
+    expect(extremo.horas.central).toBeGreaterThan(40);
+    expect(extremo.horas.central).toBeLessThan(55);
     expect(extremo.cargaHoraria?.horasPorDia).toBeGreaterThan(14);
     expect(extremo.cargaHoraria?.nivel).toBe("emergencia");
     expect(extremo.precos).toEqual({
-      economia: 5800,
-      equilibrio: 9150,
-      experiencia: 14950,
+      economia: 7900,
+      equilibrio: 12450,
+      experiencia: 20350,
     });
     expect(extremo.avisos.join(" ")).toContain("emergência ou equipe");
     expect(extremo.explicacao).toContain("emergência ou equipe");
@@ -701,5 +701,117 @@ describe("engine v3 — dificuldade, carga horária e calibração", () => {
     const revisoes = (r: ReturnType<typeof estimarPreco>) =>
       r.etapas.find(etapa => etapa.rotulo === "Revisões")?.horas ?? 0;
     expect(revisoes(muitoBruto)).toBeGreaterThan(2.5);
+  });
+});
+
+
+describe("motion v7 — abertura, cenas e reaproveitamento por componente", () => {
+  it("20 min com motion elaborado: abertura uma vez + cenas nos pontos de retenção", () => {
+    const r = estimarPreco({
+      ...base,
+      duracaoMinutos: 20,
+      motion: "elaborado",
+      prazoDias: 5,
+    });
+    const motion = r.etapas.find(etapa => etapa.rotulo === "Motion");
+    // Abertura mista 2h + 7 min animados (35%) com reaproveitamento: ≈9,4h.
+    expect(motion?.horas).toBeCloseTo(9.44, 1);
+    expect(motion?.detalhe).toContain("decididas pelo editor");
+    expect(r.horas.central).toBeCloseTo(16.4, 1);
+    expect(r.precos.equilibrio).toBe(900);
+    expect(r.cargaHoraria?.horasPorDia).toBeCloseTo(3.3, 1);
+    expect(r.urgencia?.adicionalPercentual).toBe(0);
+  });
+
+  it("identidade pronta organizada barateia; desorganizada pode custar mais que criar", () => {
+    const criar = estimarPreco({ ...curtoTipico, motion: "elaborado" });
+    const pronta = estimarPreco({
+      ...curtoTipico,
+      motion: "elaborado",
+      identidadeVisual: "pronta-organizada",
+    });
+    const baguncada = estimarPreco({
+      ...curtoTipico,
+      motion: "elaborado",
+      identidadeVisual: "pronta-desorganizada",
+    });
+    expect(pronta.horas.central).toBeLessThan(criar.horas.central);
+    expect(baguncada.horas.central).toBeGreaterThan(criar.horas.central);
+    const abertura = (r: ReturnType<typeof estimarPreco>) =>
+      r.etapas.find(etapa => etapa.rotulo === "Abertura de identidade")
+        ?.horas;
+    expect(abertura(pronta)).toBeCloseTo(0.5, 2);
+    expect(abertura(criar)).toBeCloseTo(2, 2);
+    expect(abertura(baguncada)).toBeCloseTo(2.5, 2);
+  });
+
+  it("pacote de 12: independentes > parecidos > quase iguais, sem desconto global", () => {
+    const pacote = (repeticao: "unico" | "serie" | "template") =>
+      estimarPreco({ ...curtoTipico, quantidadeVideos: 12, repeticao });
+    const independentes = pacote("unico");
+    const parecidos = pacote("serie");
+    const iguais = pacote("template");
+    expect(independentes.horas.central).toBeCloseTo(26.2, 1);
+    expect(parecidos.horas.central).toBeCloseTo(21.9, 1);
+    expect(iguais.horas.central).toBeCloseTo(17.8, 1);
+    expect(independentes.precos.equilibrio).toBeGreaterThan(
+      parecidos.precos.equilibrio
+    );
+    expect(parecidos.precos.equilibrio).toBeGreaterThan(
+      iguais.precos.equilibrio
+    );
+    // Áudio, revisão e exportação não reaproveitam: mesmo no template, o
+    // lote continua custando várias vezes o avulso.
+    const avulso = estimarPreco(curtoTipico);
+    expect(iguais.horas.central).toBeGreaterThan(avulso.horas.central * 4);
+    // Abertura entra uma vez no lote, nunca por vídeo.
+    const abertura = iguais.etapas.find(
+      etapa => etapa.rotulo === "Abertura de identidade"
+    );
+    expect(abertura?.horas).toBeCloseTo(0.5, 2);
+  });
+
+  it("monotonicidade e teto: mais motion/quantidade nunca reduz, sem explosão", () => {
+    const precosMotion = (["nenhum", "simples", "elaborado"] as const).map(
+      motion => estimarPreco({ ...base, duracaoMinutos: 20, motion }).precos
+        .equilibrio
+    );
+    expect(precosMotion[1]).toBeGreaterThan(precosMotion[0]);
+    expect(precosMotion[2]).toBeGreaterThan(precosMotion[1]);
+    let anterior = 0;
+    for (const quantidadeVideos of [1, 2, 4, 12, 30, 60]) {
+      const r = estimarPreco({
+        ...curtoTipico,
+        quantidadeVideos,
+        repeticao: "template",
+      });
+      expect(r.precos.equilibrio).toBeGreaterThan(anterior);
+      expect(Number.isFinite(r.precos.equilibrio)).toBe(true);
+      anterior = r.precos.equilibrio;
+    }
+    // Vídeo longo no teto da duração: motion cresce com reaproveitamento,
+    // não multiplica a abertura por minuto.
+    const longo240 = estimarPreco({
+      ...base,
+      duracaoMinutos: 240,
+      motion: "elaborado",
+    });
+    const motion240 = longo240.etapas.find(
+      etapa => etapa.rotulo === "Motion"
+    )?.horas;
+    expect(motion240).toBeLessThan(90);
+  });
+
+  it("prazo inviável usa linguagem de risco, sem certeza excessiva", () => {
+    const r = estimarPreco({
+      ...curtoTipico,
+      quantidadeVideos: 12,
+      repeticao: "unico",
+      prazoDias: 1,
+    });
+    expect(r.cargaHoraria?.nivel).toBe("emergencia");
+    expect(r.avisos.join(" ")).toContain("pelas premissas");
+    expect(r.avisos.join(" ")).toContain("tende a não caber");
+    expect(r.avisos.join(" ")).not.toContain("Não cabe");
   });
 });
