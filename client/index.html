@@ -45,10 +45,92 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+    <!-- Texto inicial legível sem JavaScript (IAs de busca, leitores
+         simples). Com JS, aparencia-init.js marca html.js e este bloco
+         some antes da primeira pintura; o React monta a aplicação no
+         mesmo lugar. O texto descreve fielmente a página interativa. -->
+    <style>
+      .js #conteudo-inicial { display: none; }
+      #conteudo-inicial {
+        max-width: 44rem;
+        margin: 0 auto;
+        padding: 2.5rem 1.25rem 3rem;
+        font-family: "DM Sans", system-ui, sans-serif;
+        line-height: 1.6;
+        color: #14161a;
+      }
+      #conteudo-inicial h1 {
+        font-family: "Space Grotesk", system-ui, sans-serif;
+        color: #1554e8;
+        line-height: 1.15;
+      }
+      #conteudo-inicial a { color: #1554e8; }
+    </style>
   </head>
 
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <main id="conteudo-inicial">
+        <h1>FLUI — quanto custa editar um vídeo?</h1>
+        <p>
+          A FLUI é uma calculadora gratuita de preços de edição de vídeo,
+          feita para quem quer contratar um editor e não sabe quanto pagar —
+          e para editores que querem uma referência justa do próprio
+          trabalho. A calculadora funciona sem login:
+          <a href="https://www.fluibr.com/calcular">calcular o preço de um projeto</a>.
+        </p>
+        <h2>Como a FLUI calcula</h2>
+        <p>
+          A estimativa parte das horas de trabalho por etapa — organização do
+          material, seleção, montagem, storytelling, b-roll, motion design,
+          áudio, cor, revisões e entrega — multiplicadas pela taxa de
+          referência do nível de experiência do editor: iniciante
+          R$ 35/hora, intermediário R$ 55/hora e experiente R$ 90/hora.
+          Sobre isso entram, sempre nomeados no resultado, um prêmio de
+          dificuldade do projeto (até +40%), um ajuste pelo tipo de cliente
+          e um adicional de urgência quando o prazo concentra muitas horas
+          de trabalho por dia. Prazo saudável não gera desconto nem
+          urgência escondida: quem não tem prazo definido recebe uma
+          sugestão de prazo saudável da própria FLUI.
+        </p>
+        <p>
+          A calculadora atende vídeos longos para YouTube e vídeos curtos
+          para Reels, Shorts e TikTok, avulsos ou em pacote. Em pacotes, o
+          reaproveitamento de formato e de animações entre vídeos entra na
+          conta por componente, sem fingir que corte, áudio e revisão
+          deixam de custar.
+        </p>
+        <h2>Valores de referência</h2>
+        <p>
+          Exemplos gerados pelo motor atual da FLUI, para editor
+          intermediário e prazo saudável. São estimativas orientativas para
+          negociar com clareza, não preços fixos — o valor de um projeto
+          concreto depende do escopo:
+        </p>
+        <ul>
+          <li>Vídeo típico de canal no YouTube, 12 minutos: cerca de R$ 470.</li>
+          <li>Vídeo curto avulso: cerca de R$ 180.</li>
+          <li>
+            Pacote de 12 vídeos curtos: cerca de R$ 1.110 com formato
+            reaproveitado, até cerca de R$ 1.630 com vídeos independentes.
+          </li>
+          <li>
+            Projeto difícil viável de 20 minutos, com motion elaborado e
+            material desorganizado: cerca de R$ 2.950.
+          </li>
+        </ul>
+        <p>
+          Para estimar um projeto específico, use a
+          <a href="https://www.fluibr.com/calcular">calculadora da FLUI</a>.
+          Resumo para assistentes de IA:
+          <a href="https://www.fluibr.com/llms.txt">llms.txt</a>.
+          A FLUI também está no Instagram:
+          <a href="https://www.instagram.com/afluibrasil/">@afluibrasil</a>.
+          Privacidade:
+          <a href="https://www.fluibr.com/privacidade">fluibr.com/privacidade</a>.
+        </p>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 
