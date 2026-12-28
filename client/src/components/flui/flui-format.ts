@@ -14,6 +14,7 @@ import type {
   Extra,
   ExtraCurto,
   Gancho,
+  IdentidadeVisual,
   Legenda,
   Material,
   Motion,
@@ -40,6 +41,7 @@ export type WizardAnswers = {
   roteiro?: Roteiro;
   broll?: Broll;
   motion?: Motion;
+  identidadeVisual?: IdentidadeVisual;
   cor?: Cor;
   audio?: Audio;
   revisoes?: 1 | 2 | 3;
@@ -88,6 +90,11 @@ export const motionLabels: Record<Motion, string> = {
   nenhum: "Nenhum",
   simples: "Simples",
   elaborado: "Elaborado",
+};
+export const identidadeLabels: Record<IdentidadeVisual, string> = {
+  "pronta-organizada": "Pronta e organizada",
+  "pronta-desorganizada": "Pronta, mas bagunçada",
+  criar: "Criar uma identidade",
 };
 export const corLabels: Record<Cor, string> = {
   nenhuma: "Nenhuma",
@@ -237,6 +244,7 @@ export function answersFromInput(input: EstimativaInput): WizardAnswers {
       legenda: input.legenda,
       broll: input.broll,
       motion: input.motion,
+      identidadeVisual: input.identidadeVisual,
       cor: input.cor,
       audio: input.audio,
       revisoes: input.revisoes,
@@ -255,6 +263,7 @@ export function answersFromInput(input: EstimativaInput): WizardAnswers {
     roteiro: input.roteiro,
     broll: input.broll,
     motion: input.motion,
+    identidadeVisual: input.identidadeVisual,
     cor: input.cor,
     audio: input.audio,
     revisoes: input.revisoes,

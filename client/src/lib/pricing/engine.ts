@@ -12,6 +12,7 @@ import { gerarExplicacao } from "./explicacao";
 import { calcularPrazoSugerido } from "./prazo-sugerido";
 import type {
   Cliente,
+  ComponenteCurto,
   ConfigCategoria,
   ConfigVideosCurtos,
   EstimativaInput,
@@ -19,13 +20,16 @@ import type {
   EstimativaVideosCurtosInput,
   EstimativaYoutubeInput,
   EtapaParams,
+  IdentidadeVisual,
+  Motion,
+  MotionParams,
   Dificuldade,
   NivelCargaHoraria,
   LinhaBreakdown,
   Posicionamento,
 } from "./types";
 
-export const MODELO_VERSAO = "pricing-v3.0.0-beta";
+export const MODELO_VERSAO = "pricing-v3.1.0-beta";
 
 const OPCOES_COMUNS = {
   material: ["organizado", "parcial", "desorganizado"],
@@ -35,6 +39,12 @@ const OPCOES_COMUNS = {
   cor: ["nenhuma", "simples", "look"],
   cliente: ["criador-comecando", "canal-estabelecido", "empresa-comercial"],
 } as const;
+
+const IDENTIDADES = [
+  "pronta-organizada",
+  "pronta-desorganizada",
+  "criar",
+] as const;
 
 const OPCOES_YOUTUBE = {
   volumeBruto: ["ate-3x", "3x-8x", "mais-8x", "nao-sei"],
@@ -63,6 +73,14 @@ function validarComum(input: EstimativaInput): void {
     if (!(OPCOES_COMUNS[campo] as readonly string[]).includes(input[campo])) {
       throw new Error(`Valor inválido para ${campo}: ${String(input[campo])}`);
     }
+  }
+  if (
+    input.identidadeVisual !== undefined &&
+    !(IDENTIDADES as readonly string[]).includes(input.identidadeVisual)
+  ) {
+    throw new Error(
+      `Valor inválido para identidadeVisual: ${String(input.identidadeVisual)}`
+    );
   }
   if (![1, 2, 3].includes(input.revisoes)) {
     throw new Error("O número de revisões deve ser 1, 2 ou 3.");
@@ -138,6 +156,52 @@ function validarCurtos(input: EstimativaVideosCurtosInput): void {
 
 const horasEtapa = (params: EtapaParams, d: number) =>
   Math.max(params.piso ?? 0, params.fixo + params.porMinuto * d);
+
+// Etapa de motion v7. A origem é custo fixo de abertura (identidade:
+// fontes, cores, referências), cobrado uma vez — nunca multiplicado por
+// minuto animado nem por vídeo do pacote. As cenas custam por minuto
+// animado, com reaproveitamento de elementos após os 2 primeiros minutos
+// animados (cada minuto seguinte custa 65%). Identidade pronta e
+// organizada só adapta (0,5h); pronta desorganizada cobra organização
+// (2,5h), que pode passar de criar do zero com escopo controlado.
+const REAPROVEITAMENTO_CENAS = 0.65;
+const ABERTURA_PRONTA_ORGANIZADA = 0.5;
+const ABERTURA_PRONTA_DESORGANIZADA = 2.5;
+
+function aberturaMotion(
+  params: MotionParams,
+  identidade: IdentidadeVisual | undefined
+): number {
+  if (params.aberturaCriar === 0) return 0;
+  if (identidade === "pronta-organizada") return ABERTURA_PRONTA_ORGANIZADA;
+  if (identidade === "pronta-desorganizada")
+    return ABERTURA_PRONTA_DESORGANIZADA;
+  return params.aberturaCriar;
+}
+
+function cenasMotion(params: MotionParams, duracaoMinutos: number): number {
+  const minutosAnimados = duracaoMinutos * params.densidade;
+  const efetivos =
+    Math.min(minutosAnimados, 2) +
+    Math.max(minutosAnimados - 2, 0) * REAPROVEITAMENTO_CENAS;
+  return (efetivos * params.minutosTrabalhoPorMinutoAnimado) / 60;
+}
+
+function detalheMotion(
+  motion: Motion,
+  identidade: IdentidadeVisual | undefined
+): string {
+  if (motion === "nenhum") return "sem motion";
+  const base =
+    motion === "elaborado"
+      ? "animações nos pontos de retenção, decididas pelo editor"
+      : "títulos e elementos simples de retenção";
+  if (identidade === "pronta-organizada")
+    return `${base}; identidade pronta e organizada, só adaptação`;
+  if (identidade === "pronta-desorganizada")
+    return `${base}; identidade existe, mas exige organização dos arquivos`;
+  return `${base}; abertura da identidade cobrada uma vez`;
+}
 
 const arredondar1 = (valor: number) => Math.round(valor * 10) / 10;
 const arredondar2 = (valor: number) => Math.round(valor * 100) / 100;
@@ -358,7 +422,7 @@ function finalizar(
     );
     if (carga > 14) {
       avisos.push(
-        `Alerta de viabilidade: ${carga.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}h por dia não é urgência comum — é emergência ou equipe. Para uma pessoa só, esse prazo tende a ser inviável sem perda de qualidade.`
+        `Alerta de viabilidade: pelas premissas, ${carga.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}h por dia tende a não caber para uma pessoa só sem perda de qualidade — é emergência ou equipe. É leitura de risco da estimativa, não garantia sobre a execução real.`
       );
     }
     if (
@@ -488,7 +552,10 @@ function estimarYoutube(input: EstimativaYoutubeInput): EstimativaResult {
   }
 
   const broll = config.broll[input.broll] * d;
-  const motion = horasEtapa(config.motion[input.motion], d);
+  const motionParams = config.motion[input.motion];
+  const motion =
+    aberturaMotion(motionParams, input.identidadeVisual) +
+    cenasMotion(motionParams, d);
   const audio = horasEtapa(config.audio[input.audio], d);
   const cor = horasEtapa(config.cor[input.cor], d);
   const entrega = horasEtapa(config.entrega, d);
@@ -536,10 +603,7 @@ function estimarYoutube(input: EstimativaYoutubeInput): EstimativaResult {
     {
       rotulo: "Motion",
       horas: motion,
-      detalhe:
-        input.motion === "elaborado"
-          ? "animações e gráficos"
-          : "títulos e lower thirds",
+      detalhe: detalheMotion(input.motion, input.identidadeVisual),
     },
     {
       rotulo: "Áudio",
@@ -642,45 +706,35 @@ function estimarYoutube(input: EstimativaYoutubeInput): EstimativaResult {
   });
 }
 
-function fatorMedioEficiencia(input: EstimativaVideosCurtosInput): number {
-  const fatores = videosCurtosConfig.eficiencia[input.repeticao];
-  const limites = [1, 4, 12, 60];
-  let anterior = 0;
-  let ponderado = 0;
-  limites.forEach((limite, indice) => {
-    const quantidadeNaFaixa = Math.max(
-      0,
-      Math.min(input.quantidadeVideos, limite) - anterior
-    );
-    ponderado += quantidadeNaFaixa * fatores[indice];
-    anterior = limite;
-  });
-  return ponderado / input.quantidadeVideos;
-}
-
 function estimarVideosCurtos(
   input: EstimativaVideosCurtosInput
 ): EstimativaResult {
   validarCurtos(input);
   const config = videosCurtosConfig;
   const quantidade = input.quantidadeVideos;
-  const eficiencia = fatorMedioEficiencia(input);
   const avisos: string[] = [];
 
-  const itensIdentidade =
-    Number(input.legenda === "animada") + Number(input.motion === "elaborado");
   const setup =
     quantidade === 1
-      ? config.setup.avulso + itensIdentidade * config.setup.identidadePorItem
+      ? config.setup.avulso
       : config.setup.pacoteBase +
-        (itensIdentidade > 0 ? config.setup.pacoteIdentidade : 0) +
         (quantidade > config.setup.limitePacoteGrande
           ? config.setup.pacoteGrande
           : 0);
+  // Abertura de identidade uma vez no lote: motion manda; legenda animada
+  // sozinha usa a abertura simples. Nunca multiplicada pela quantidade.
+  const motionParams = config.motion[input.motion];
+  const aberturaIdentidade =
+    input.motion !== "nenhum"
+      ? aberturaMotion(motionParams, input.identidadeVisual)
+      : input.legenda === "animada"
+        ? aberturaMotion(config.motion.simples, input.identidadeVisual)
+        : 0;
 
-  const porVideo: LinhaBreakdown[] = [
+  const porVideo: (LinhaBreakdown & { componente: ComponenteCurto })[] = [
     {
       rotulo: "Organização e seleção",
+      componente: "montagem",
       horas:
         config.organizacaoSelecao[input.origem] +
         config.materialAdicional[input.material],
@@ -693,6 +747,7 @@ function estimarVideosCurtos(
     },
     {
       rotulo: "Montagem e ritmo",
+      componente: "montagem",
       horas:
         config.montagem.fixo +
         config.montagem.porSegundo * input.duracaoSegundos,
@@ -700,6 +755,7 @@ function estimarVideosCurtos(
     },
     {
       rotulo: "Gancho e estrutura",
+      componente: "montagem",
       horas: config.gancho[input.gancho],
       detalhe:
         input.gancho === "editor"
@@ -710,6 +766,7 @@ function estimarVideosCurtos(
     },
     {
       rotulo: "Legenda",
+      componente: "motion",
       horas: config.legenda[input.legenda],
       detalhe:
         input.legenda === "animada"
@@ -718,14 +775,13 @@ function estimarVideosCurtos(
     },
     {
       rotulo: "Motion",
-      horas: config.motion[input.motion],
-      detalhe:
-        input.motion === "elaborado"
-          ? "elementos e animações elaboradas"
-          : "elementos simples de retenção",
+      componente: "motion",
+      horas: cenasMotion(motionParams, input.duracaoSegundos / 60),
+      detalhe: detalheMotion(input.motion, input.identidadeVisual),
     },
     {
       rotulo: "B-roll",
+      componente: "montagem",
       horas: config.broll[input.broll],
       detalhe:
         input.broll === "editor-busca"
@@ -734,6 +790,7 @@ function estimarVideosCurtos(
     },
     {
       rotulo: "Áudio",
+      componente: "audio",
       horas: config.audio[input.audio],
       detalhe:
         input.audio === "completo"
@@ -744,16 +801,19 @@ function estimarVideosCurtos(
     },
     {
       rotulo: "Cor",
+      componente: "montagem",
       horas: config.cor[input.cor],
       detalhe: input.cor === "look" ? "look elaborado" : "correção de cor",
     },
     {
       rotulo: "Revisões",
+      componente: "revisao-exportacao",
       horas: 0, // preenchido abaixo, como fração do subtotal por vídeo
       detalhe: `${input.revisoes} rodada(s) por vídeo`,
     },
     {
       rotulo: "Entrega e conferência",
+      componente: "revisao-exportacao",
       horas: config.entregaPorVideo,
       detalhe: "exportação, conferência e envio",
     },
@@ -782,14 +842,34 @@ function estimarVideosCurtos(
           ? "briefing e organização inicial"
           : "briefing, template e organização do lote",
     },
-    ...porVideo.map(linha => ({
-      ...linha,
-      horas: (linha.horas ?? 0) * quantidade * eficiencia,
-      detalhe:
-        quantidade > 1
-          ? `${linha.detalhe}; total do lote com eficiência de repetição`
-          : linha.detalhe,
-    })),
+    ...(aberturaIdentidade > 0
+      ? [
+          {
+            rotulo: "Abertura de identidade",
+            horas: aberturaIdentidade,
+            detalhe:
+              quantidade > 1
+                ? "identidade criada/adaptada uma vez para o lote inteiro"
+                : "identidade criada/adaptada uma vez",
+          },
+        ]
+      : []),
+    ...porVideo.map(linha => {
+      // Reaproveitamento por componente a partir do segundo vídeo: o
+      // primeiro custa cheio; os seguintes, o fator do componente.
+      const fator =
+        config.reaproveitamento[input.repeticao][linha.componente];
+      const multiplicador = 1 + Math.max(quantidade - 1, 0) * fator;
+      const { componente: _componente, ...resto } = linha;
+      return {
+        ...resto,
+        horas: (linha.horas ?? 0) * multiplicador,
+        detalhe:
+          quantidade > 1
+            ? `${linha.detalhe}; total do lote com reaproveitamento por componente`
+            : linha.detalhe,
+      };
+    }),
   ];
 
   const rotuloExtra: Record<string, string> = {
@@ -805,8 +885,9 @@ function estimarVideosCurtos(
       horas:
         params.horasFixas +
         params.horasPorVideo *
-          quantidade *
-          (params.usaEficiencia ? eficiencia : 1),
+          (1 +
+            Math.max(quantidade - 1, 0) *
+              config.reaproveitamento[input.repeticao][params.componente]),
       detalhe: "extra solicitado",
     });
   }
@@ -843,11 +924,11 @@ function estimarVideosCurtos(
     pontuacao -= 10;
     motivos.push("duração média acima de 90 segundos");
   }
-  if (quantidade > 1 && eficiencia < 1) {
+  if (quantidade > 1 && input.repeticao !== "unico") {
     avisos.push(
       input.repeticao === "template"
-        ? "O template reduz o trabalho dos vídeos seguintes; por isso o lote não custa simplesmente a quantidade vezes um vídeo avulso."
-        : "A série reaproveita identidade e decisões dos primeiros vídeos, reduzindo parte do trabalho repetido."
+        ? "O template reaproveita motion e formato dos vídeos seguintes, mas áudio, revisão e exportação continuam custando por vídeo; por isso o lote não é simplesmente a quantidade vezes um avulso, nem um desconto global."
+        : "A série reaproveita identidade e motion dos primeiros vídeos; montagem reaproveita em parte, e áudio, revisão e exportação seguem por vídeo."
     );
   }
 

@@ -5,7 +5,7 @@
 import type { ConfigCategoria } from "../types";
 
 export const youtubeLongformConfig: ConfigCategoria = {
-  versao: "youtube-longform@3.0.0-beta",
+  versao: "youtube-longform@3.1.0-beta",
   pisoHorasProjeto: 2,
   organizacao: {
     base: { fixo: 0.3, porMinuto: 0.01 },
@@ -25,10 +25,13 @@ export const youtubeLongformConfig: ConfigCategoria = {
   montagem: { fixo: 0.5, porMinuto: 0.1, piso: 0.75 },
   storytelling: { fechado: 0.02, topicos: 0.05, "sem-roteiro": 0.115 },
   broll: { nenhum: 0, fornecido: 0.03, "editor-busca": 0.07 },
+  // Motion v7: simples ≈ preferência discreta (10% animado, cenas simples,
+  // abertura de template); elaborado ≈ bastante movimento (35% animado,
+  // cenas complexas, abertura mista). Densidade é interna ao modelo.
   motion: {
-    nenhum: { fixo: 0, porMinuto: 0 },
-    simples: { fixo: 0.4, porMinuto: 0.04 },
-    elaborado: { fixo: 1.0, porMinuto: 0.15 },
+    nenhum: { densidade: 0, minutosTrabalhoPorMinutoAnimado: 0, aberturaCriar: 0 },
+    simples: { densidade: 0.1, minutosTrabalhoPorMinutoAnimado: 25, aberturaCriar: 0.5 },
+    elaborado: { densidade: 0.35, minutosTrabalhoPorMinutoAnimado: 85, aberturaCriar: 2 },
   },
   audio: {
     basico: { fixo: 0, porMinuto: 0.02 },
