@@ -120,6 +120,7 @@ export default function Privacy() {
             <Instagram size={14} aria-hidden="true" />
             <span>@afluibrasil</span>
           </a>
+          <Link href="/faq">Perguntas frequentes</Link>
           <span>PRICE ENGINE / MVP</span>
           <span>© 2026 FLUI</span>
         </div>

@@ -1226,3 +1226,23 @@ html[data-aparencia="vidro"] .deadline-info-button:hover { background: var(--flu
   .faq-item summary { padding: 18px 20px; font-size: 16px; }
   .faq-item p { padding: 0 20px 22px; }
 }
+
+/* Resumo curto da home (seção 05 enxuta a pedido do Paulo) */
+.conteudo-resumo { max-width: 820px; }
+.conteudo-resumo h2 { margin: 0 0 36px; font-family: "Space Grotesk", sans-serif; font-size: clamp(2.2rem, 4.5vw, 3.6rem); font-weight: 700; letter-spacing: -.06em; line-height: .95; text-transform: uppercase; }
+.conteudo-resumo h2 em { color: var(--flui-blue); font-style: normal; }
+.conteudo-resumo-bloco { margin-bottom: 22px; }
+.conteudo-resumo-bloco h3 { margin: 0 0 8px; color: var(--flui-blue); font-family: "IBM Plex Mono", monospace; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.conteudo-resumo-bloco p { margin: 0; color: rgba(0,0,0,.72); font-size: 16px; line-height: 1.6; }
+.conteudo-resumo-bloco strong { color: var(--flui-ink); }
+.conteudo-resumo-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 28px; margin-top: 36px; }
+.conteudo-faq-link .line-button { margin-top: 8px; }
+/* Página /faq */
+.faq-section { background: var(--flui-paper); }
+.faq-cabecalho { max-width: 980px; margin-bottom: 56px; }
+.faq-cabecalho h1 { margin: 0; font-family: "Space Grotesk", sans-serif; font-size: clamp(3rem, 6vw, 6rem); font-weight: 700; letter-spacing: -.07em; line-height: .92; text-transform: uppercase; }
+.faq-cabecalho h1 em { color: var(--flui-blue); font-style: normal; }
+.faq-lede { max-width: 720px; margin: 28px 0 0; color: rgba(0,0,0,.72); font-size: 17px; line-height: 1.6; }
+.faq-grupo { margin-top: 56px; }
+.faq-grupo-titulo { margin: 0 0 20px; color: var(--flui-blue); font-family: "IBM Plex Mono", monospace; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.faq-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 28px; margin-top: 64px; }

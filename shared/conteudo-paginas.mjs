@@ -5,51 +5,29 @@
 
 export const CONTEUDO_HOME = [
   {
-    "titulo": "O problema que a FLUI resolve",
+    "titulo": "O problema",
     "blocos": [
       {
         "tipo": "paragrafo",
-        "texto": "Contratar ou cobrar por um vídeo costuma começar com uma pergunta sem resposta clara: “quanto custa?”. De um lado, quem contrata não sabe se o valor pedido é justo. Do outro, quem edita não sabe se está cobrando pelo trabalho real ou só pelo tempo que o vídeo dura. Sem uma referência comum, a conversa vira negociação no escuro — e os dois lados saem com a sensação de que alguém perdeu."
+        "texto": "“Quanto custa editar esse vídeo?” Quase ninguém sabe responder: quem contrata não sabe se o valor é justo, e quem edita não sabe se está cobrando pelo trabalho real. A FLUI cria uma referência comum para os dois lados."
       }
     ]
   },
   {
-    "titulo": "Por que precificar um projeto digital é difícil",
+    "titulo": "Escopo → esforço → preço",
     "blocos": [
       {
         "tipo": "paragrafo",
-        "texto": "Dois vídeos com a mesma duração podem exigir trabalhos completamente diferentes. Um chega com roteiro pronto e material organizado; o outro exige construir a narrativa na edição, caçar imagens de apoio, criar animações do zero e refazer trechos em várias revisões. A duração é só a ponta visível: o preço mora no material bruto, na complexidade, no acabamento e no prazo. É por isso que tabela por minuto quase nunca acerta — ela mede o tamanho do vídeo, não o tamanho do trabalho."
+        "texto": "Em vez de multiplicar minutos por um valor fixo, a FLUI transforma o escopo em horas estimadas por etapa — material, narrativa, motion, áudio, cor, revisões — e só depois em preço, com dificuldade, prazo e confiança nomeados no resultado."
       }
     ]
   },
   {
-    "titulo": "Como a FLUI transforma escopo em esforço, e esforço em preço",
+    "titulo": "Preço justo dos dois lados",
     "blocos": [
       {
         "tipo": "paragrafo",
-        "texto": "A FLUI começa pelo escopo: formato, duração, estado do material, roteiro, motion, áudio, cor, revisões e prazo. Cada resposta vira horas estimadas por etapa de trabalho — organização, seleção, montagem, narrativa, imagens de apoio, motion, áudio, cor, revisões e entrega. Só depois as horas viram preço, pela taxa de referência do nível de experiência do editor, com dificuldade e urgência nomeadas no resultado. Escopo primeiro, esforço depois, preço por último: nessa ordem, cada número tem um porquê que dá para conferir."
-      }
-    ]
-  },
-  {
-    "titulo": "Para quem a FLUI foi feita",
-    "blocos": [
-      {
-        "tipo": "paragrafo",
-        "texto": "Para quem contrata edição de vídeo e quer saber quanto pagar sem depender de achismo: criadores, canais, marcas e empresas. E para editores que querem uma referência honesta do próprio trabalho antes de passar um orçamento. Nesta primeira fase, a FLUI atende vídeos longos para YouTube e vídeos curtos para Reels, Shorts e TikTok — avulsos ou em pacote. A calculadora é gratuita e funciona sem login."
-      }
-    ]
-  },
-  {
-    "titulo": "O que diferencia a metodologia FLUI",
-    "blocos": [
-      {
-        "tipo": "paragrafo",
-        "texto": "Uma calculadora comum multiplica minutos por um valor fixo. A FLUI estima o trabalho por etapa, reconhece quando um projeto é difícil — e mostra esse prêmio de dificuldade com nome e teto, sem esconder multiplicador — e transforma o prazo em carga horária: quantas horas por dia o profissional vai precisar trabalhar. Prazo saudável não vira desconto nem urgência escondida. E o resultado não é um número seco: é uma faixa com horas estimadas, dificuldade, carga diária e nível de confiança, para os dois lados negociarem enxergando a mesma conta."
-      },
-      {
-        "tipo": "paragrafo",
-        "texto": "**Preço justo dos dois lados.** A FLUI não foi feita para hipervalorizar o mercado de edição — nem para desvalorizá-lo. Inflar o valor para parecer premium prejudica quem contrata; achatar o valor para ganhar no volume prejudica quem edita. Por isso a conta parte do esforço real do projeto — horas por etapa, dificuldade e prazo — e aplica as mesmas regras para quem contrata e para quem cobra. As taxas de referência de hoje (R$ 35, R$ 55 e R$ 90 por hora, conforme a experiência) são hipóteses declaradas de um produto ainda em beta, que serão calibradas com projetos reais relatados por quem usa. Até lá, o resultado é uma estimativa orientativa para negociar com clareza — não um preço de mercado fechado, nem um valor imposto a ninguém."
+        "texto": "**Preço justo dos dois lados.** A FLUI não foi feita para hipervalorizar o mercado de edição — nem para desvalorizá-lo. A conta parte do esforço real e aplica as mesmas regras para quem contrata e para quem cobra. As taxas de R$ 35, R$ 55 e R$ 90 por hora são hipóteses declaradas deste beta: o resultado é uma estimativa orientativa para negociar com clareza, não uma tabela oficial."
       }
     ]
   }
@@ -268,46 +246,133 @@ export const EXEMPLOS = [
 
 export const EXEMPLOS_NOTA = "**Como conferir:** os cenários 1, 2, 3, 4 e o pacote em template são casos dourados travados em teste (`client/src/lib/pricing/engine.test.ts` — “típico de canal”, “urgente”, “difícil viável”, “típico avulso”, “pacote de 12 típicos”); o pacote em série e o independente têm as horas travadas no teste de reaproveitamento por componente. Todos os valores acima, incluindo a comparação de 20 minutos organizado, foram reproduzidos em 2027-01-01 chamando `estimarPreco` do motor `pricing-v3.1.0-beta` com as entradas registradas — script de reprodução ao lado desta proposta (`reproduzir-exemplos-proposta.ts`) e suíte do motor verde (39/39 testes). Na implementação, esses exemplos entram também como teste, para nenhum número publicado divergir do motor.";
 
-export const FAQ_CALCULAR = [
+export const FAQ_GRUPOS = [
   {
-    "pergunta": "A FLUI cobra pelo cálculo? Precisa de login?",
-    "resposta": "Não e não. A calculadora é gratuita e funciona sem conta. Login só serve para salvar projetos e enviar relatos, se você quiser."
+    "titulo": "Começando",
+    "perguntas": [
+      {
+        "pergunta": "A FLUI cobra pelo cálculo? Precisa de login?",
+        "resposta": "Não e não. A calculadora é gratuita e funciona sem conta. Login só serve para salvar projetos e enviar relatos, se você quiser."
+      },
+      {
+        "pergunta": "O valor calculado é o preço que devo cobrar ou pagar?",
+        "resposta": "É uma referência orientativa, não uma tabela obrigatória. Ela mostra quanto aquele escopo tende a custar com base nas horas estimadas e nas taxas de referência. O preço final é combinado entre quem contrata e quem edita — a FLUI existe para essa conversa começar com os dois lados enxergando a mesma conta."
+      },
+      {
+        "pergunta": "Por que três valores: Economia, Equilíbrio e Experiência?",
+        "resposta": "Porque a mesma quantidade de trabalho vale diferente conforme a experiência de quem executa. As horas estimadas são as mesmas; o que muda é a taxa de referência: R$ 35/hora para iniciante, R$ 55/hora para intermediário e R$ 90/hora para experiente. O Equilíbrio é o valor central de referência."
+      },
+      {
+        "pergunta": "Para quem a FLUI foi feita?",
+        "resposta": "Para quem contrata edição de vídeo e quer saber quanto pagar sem depender de achismo — criadores, canais, marcas e empresas — e para editores que querem uma referência honesta do próprio trabalho antes de passar um orçamento. Nesta fase, atende vídeos longos para YouTube e vídeos curtos para Reels, Shorts e TikTok, avulsos ou em pacote."
+      },
+      {
+        "pergunta": "A FLUI edita o vídeo ou contrata o editor para mim?",
+        "resposta": "Nesta fase, a FLUI estima o preço e organiza a referência dos dois lados. A contratação direta pela plataforma é a próxima etapa — quem quiser ser avisado pode entrar na lista de espera na página inicial."
+      },
+    ]
   },
   {
-    "pergunta": "O valor calculado é o preço que devo cobrar ou pagar?",
-    "resposta": "É uma referência orientativa, não uma tabela obrigatória. Ela mostra quanto aquele escopo tende a custar com base nas horas estimadas e nas taxas de referência. O preço final é combinado entre quem contrata e quem edita — a FLUI existe para essa conversa começar com os dois lados enxergando a mesma conta."
+    "titulo": "Preço e escopo",
+    "perguntas": [
+      {
+        "pergunta": "Dois vídeos de 20 minutos podem custar valores bem diferentes?",
+        "resposta": "Podem, e normalmente custam. Duração é só uma variável: material desorganizado, narrativa construída na edição, motion elaborado, acabamento completo e mais revisões podem multiplicar as horas de trabalho do mesmo tamanho de vídeo. Nos exemplos do motor, 20 minutos organizado pede cerca de 9,5 horas; o mesmo tamanho, difícil e desorganizado, passa de 30."
+      },
+      {
+        "pergunta": "Material desorganizado encarece mesmo?",
+        "resposta": "Sim. Antes da primeira montagem, alguém precisa organizar pastas, renomear, assistir e selecionar o que presta. Esse tempo é trabalho real e entra nas etapas de organização e seleção — quanto maior o volume bruto em relação ao vídeo final, maior esse custo."
+      },
+      {
+        "pergunta": "Ter roteiro pronto barateia?",
+        "resposta": "Ajuda, porque a narrativa já vem decidida e a edição executa. Sem roteiro, o editor constrói a história na montagem, testando ordens e cortes — mais horas e mais incerteza, o que também aparece na confiança da estimativa."
+      },
+      {
+        "pergunta": "As revisões estão inclusas no valor?",
+        "resposta": "As rodadas que você informa no escopo, sim: elas viram horas estimadas de revisão. Rodada extra pedida depois é escopo novo — recalcule ou combine o adicional antes, para ninguém trabalhar de graça nem pagar surpresa."
+      },
+      {
+        "pergunta": "Legenda, thumbnail e cortes verticais entram na conta?",
+        "resposta": "Entram quando você marca esses extras no escopo. Se não marcar, não estão escondidos no número. Filmagem, roteiro contratado à parte e estratégia de publicação também não estão dentro desta estimativa: ela é o preço da edição."
+      },
+      {
+        "pergunta": "A estimativa vale para comercial e publicidade?",
+        "resposta": "O tipo de cliente empresa/comercial já ajusta a referência, mas direitos de uso, veiculação e exclusividade de campanhas não estão dentro desta conta. Para publicidade, trate o valor como o custo da edição e negocie os direitos à parte."
+      },
+      {
+        "pergunta": "O resultado pareceu alto. Ou baixo. E agora?",
+        "resposta": "Confira as horas por etapa antes de concluir: se parecer alto, veja onde o trabalho está concentrado; se parecer baixo, confira se o escopo descrito é mesmo tudo o que o projeto pede. A FLUI não tenta empurrar o mercado para cima nem para baixo — a mesma conta vale para quem contrata e para quem cobra."
+      },
+    ]
   },
   {
-    "pergunta": "Por que três valores: Economia, Equilíbrio e Experiência?",
-    "resposta": "Porque a mesma quantidade de trabalho vale diferente conforme a experiência de quem executa. As horas estimadas são as mesmas; o que muda é a taxa de referência: R$ 35/hora para iniciante, R$ 55/hora para intermediário e R$ 90/hora para experiente. O Equilíbrio é o valor central de referência."
+    "titulo": "Prazo, urgência e confiança",
+    "perguntas": [
+      {
+        "pergunta": "Prazo curto sempre encarece? E prazo folgado dá desconto?",
+        "resposta": "Prazo curto só encarece quando concentra muitas horas por dia: a FLUI divide as horas estimadas pelos dias do prazo e mostra essa carga. Até 5,5 horas/dia, ritmo saudável e adicional zero; acima disso, o adicional de urgência cresce junto com a carga, com teto de +200%. Prazo folgado não dá desconto: o trabalho continua o mesmo."
+      },
+      {
+        "pergunta": "Não tenho prazo definido. Sou punido por isso?",
+        "resposta": "Não. A FLUI sugere um prazo saudável a partir do escopo — âncoras de 5, 10 ou 14 dias para vídeo longo e 3, 5 ou 14 para curto, podendo subir com duração, esforço e pacote — sem gerar urgência escondida. Se você informar um prazo menor, a carga é recalculada e a urgência aparece nomeada."
+      },
+      {
+        "pergunta": "O que acontece acima de 14 horas por dia?",
+        "resposta": "A FLUI avisa que, pelas premissas da estimativa, tende a não caber para uma pessoa só sem perda de qualidade: emergência ou equipe. É uma leitura de risco, não uma garantia — o caminho honesto aí é negociar prazo, escopo ou equipe, não só pagar mais caro pelo mesmo impossível."
+      },
+      {
+        "pergunta": "O que significa a confiança alta, média ou baixa do resultado?",
+        "resposta": "Ela mede o quanto o escopo informado permite estimar com segurança. Cai quando há incerteza embutida — volume de material não informado, vídeo muito longo, etapa elaborada, material desorganizado sem roteiro — e fica alta quando o escopo está bem definido. Confiança menor também abre a faixa de horas, para mostrar a incerteza em vez de fingir exatidão."
+      },
+      {
+        "pergunta": "Confiança alta é garantia de preço fechado?",
+        "resposta": "Não. Ela diz que, para o escopo descrito, a estimativa está bem fundamentada nas hipóteses atuais do motor, que ainda está em beta. Se o material chegar diferente do descrito ou o escopo crescer, o valor justo muda junto, com qualquer nível de confiança."
+      },
+    ]
   },
   {
-    "pergunta": "Dois vídeos de 20 minutos podem custar valores bem diferentes?",
-    "resposta": "Podem, e normalmente custam. Duração é só uma variável: material desorganizado, narrativa construída na edição, motion elaborado, acabamento completo e mais revisões podem dobrar as horas de trabalho do mesmo tamanho de vídeo."
+    "titulo": "Vídeos curtos, pacotes e motion",
+    "perguntas": [
+      {
+        "pergunta": "Por que um vídeo de 45 segundos pode custar R$ 180?",
+        "resposta": "Porque duração não é trabalho: selecionar os melhores momentos, montar com ritmo, legenda animada, motion, áudio, cor e revisões de um curto bem feito levam cerca de 2,9 horas no exemplo do motor. Um minuto de vídeo pronto pode ser uma tarde de edição."
+      },
+      {
+        "pergunta": "Pacote de 12 curtos é só multiplicar o avulso por 12?",
+        "resposta": "Não — nem dividir por doze. A identidade e as animações são criadas uma vez e reaproveitadas por componente: motion reaproveita mais; corte, áudio e revisão continuam custando em cada vídeo. Por isso o pacote de 12 do exemplo vai de cerca de R$ 1.110 com formato reaproveitado a R$ 1.630 com vídeos independentes."
+      },
+      {
+        "pergunta": "Já tenho identidade visual pronta. Isso barateia?",
+        "resposta": "Barateia a abertura do motion: identidade pronta e organizada custa só a adaptação. Pronta mas desorganizada custa o tempo de organizar arquivos, fontes e referências — às vezes mais que criar com escopo controlado. Sem identidade, a criação entra uma vez e, em pacote, se divide pelos vídeos."
+      },
+      {
+        "pergunta": "Quem decide quanto motion o vídeo vai ter?",
+        "resposta": "O editor, pelo ritmo e pela retenção do vídeo — não é o contratante que adivinha a quantidade de animação. Na calculadora, você informa só a preferência geral de estilo, e a FLUI traduz isso em trabalho estimado de motion."
+      },
+    ]
   },
   {
-    "pergunta": "Prazo curto sempre encarece? E prazo folgado dá desconto?",
-    "resposta": "Prazo curto só encarece quando concentra muitas horas por dia: a FLUI divide as horas estimadas pelos dias do prazo e mostra essa carga. Até 5,5 horas/dia, ritmo saudável e adicional zero; acima disso, o adicional de urgência cresce junto com a carga, com teto de +200%, e acima de 14 horas/dia a FLUI avisa que tende a não caber para uma pessoa só — emergência ou equipe. Prazo folgado não dá desconto: o trabalho continua o mesmo. Sem prazo definido, a FLUI sugere um prazo saudável a partir do escopo, sem urgência escondida."
+    "titulo": "Conta, projetos e relatos",
+    "perguntas": [
+      {
+        "pergunta": "Posso usar a estimativa sendo editor, para montar meu orçamento?",
+        "resposta": "Pode — é um dos usos principais. Responda pelo escopo que o cliente pediu, confira as horas por etapa e use a faixa como base do seu orçamento, ajustando pela sua experiência e pelos seus custos."
+      },
+      {
+        "pergunta": "Preciso de conta para salvar um projeto?",
+        "resposta": "Sim: salvar projetos e enviar relatos ficam na sua conta, para você reabrir depois em qualquer dispositivo. Calcular continua livre, sem login, e suas respostas da calculadora não são enviadas para servidor nenhum só por calcular."
+      },
+      {
+        "pergunta": "Para que servem os relatos de projetos reais?",
+        "resposta": "Para calibrar o motor. As taxas e horas de hoje são hipóteses declaradas de um produto em beta; relatos de preço real e horas reais, sempre de forma agregada e sem publicar seu nome, são o que permite corrigir a estimativa com o tempo — sem hipervalorizar nem desvalorizar o mercado."
+      },
+      {
+        "pergunta": "E se o projeto mudar depois da estimativa?",
+        "resposta": "Recalcule com o novo escopo. Material que chega diferente do descrito, novas rodadas de revisão ou extras pedidos no caminho mudam as horas — e o preço justo acompanha."
+      },
+    ]
   },
-  {
-    "pergunta": "O que significa a confiança alta, média ou baixa do resultado?",
-    "resposta": "Ela mede o quanto o escopo informado permite estimar com segurança. Cai quando há incerteza embutida — volume de material não informado, vídeo muito longo, etapa elaborada, material desorganizado sem roteiro — e fica alta quando o escopo está bem definido. Confiança menor também abre a faixa de horas, para mostrar a incerteza em vez de fingir exatidão. Confiança alta não é garantia de preço fechado: se o material ou o escopo mudarem, o valor justo muda junto."
-  },
-  {
-    "pergunta": "A FLUI edita o vídeo ou contrata o editor para mim?",
-    "resposta": "Nesta fase, a FLUI estima o preço e organiza a referência dos dois lados. A contratação direta pela plataforma é a próxima etapa — quem quiser ser avisado pode entrar na lista de espera na página inicial."
-  },
-  {
-    "pergunta": "Posso usar a estimativa sendo editor, para montar meu orçamento?",
-    "resposta": "Pode — é um dos usos principais. Responda pelo escopo que o cliente pediu, confira as horas por etapa e use a faixa como base do seu orçamento, ajustando pela sua experiência e pelos seus custos."
-  },
-  {
-    "pergunta": "A estimativa vale para comercial e publicidade?",
-    "resposta": "O tipo de cliente empresa/comercial já ajusta a referência, mas direitos de uso, veiculação e exclusividade de campanhas não estão dentro desta conta. Para publicidade, trate o valor como o custo da edição e negocie os direitos à parte."
-  },
-  {
-    "pergunta": "E se o projeto mudar depois da estimativa?",
-    "resposta": "Recalcule com o novo escopo. Material que chega diferente do descrito, novas rodadas de revisão ou extras pedidos no caminho mudam as horas — e o preço justo acompanha."
-  }
 ];
+
+export const FAQ_FLUI = FAQ_GRUPOS.flatMap((grupo) => grupo.perguntas);
 

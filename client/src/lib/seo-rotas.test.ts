@@ -72,13 +72,27 @@ describe("SEO por rota (variantes estáticas)", () => {
     expect(robots).toContain("Sitemap: https://www.fluibr.com/sitemap.xml");
   });
 
-  it("sitemap só com as três URLs canônicas indexáveis", () => {
+  it("/faq é página própria indexável, com canonical e FAQPage", () => {
+    const html = variantes.get("faq/index.html")!;
+    expect(html).toContain("<title>Perguntas frequentes — FLUI</title>");
+    expect(html).toContain(
+      '<link rel="canonical" href="https://www.fluibr.com/faq" />'
+    );
+    expect(html).toContain('<meta name="robots" content="index, follow" />');
+    expect(html).toContain(
+      'property="og:url" content="https://www.fluibr.com/faq"'
+    );
+    expect(html).toContain('"@type":"FAQPage"');
+  });
+
+  it("sitemap só com as quatro URLs canônicas indexáveis", () => {
     const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
       (m) => m[1]
     );
     expect(locs).toEqual([
       "https://www.fluibr.com/",
       "https://www.fluibr.com/calcular",
+      "https://www.fluibr.com/faq",
       "https://www.fluibr.com/privacidade",
     ]);
   });
@@ -88,6 +102,7 @@ describe("SEO por rota (variantes estáticas)", () => {
     expect(fontes).toEqual([
       "/calcular",
       "/privacidade",
+      "/faq",
       "/conta",
       "/projetos",
       "/relatos",
@@ -100,6 +115,7 @@ describe("SEO por rota (variantes estáticas)", () => {
     );
     expect(redirects).toContain("/calcular/->/calcular");
     expect(redirects).toContain("/privacidade/->/privacidade");
+    expect(redirects).toContain("/faq/->/faq");
   });
 
   it("build, quando presente, gera as variantes em dist/public", () => {

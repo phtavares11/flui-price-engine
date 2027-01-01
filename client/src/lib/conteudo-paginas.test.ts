@@ -5,8 +5,9 @@ import { describe, expect, it } from "vitest";
 // eslint-disable-next-line import/no-unresolved
 import { gerarVariantes } from "../../../scripts/gerar-rotas-seo.mjs";
 
-// Conteúdo aprovado pelo Paulo em 2027-01-01: "Entenda a FLUI" na home e
-// "Como funciona o cálculo" em /calcular, abaixo da dobra, com o mesmo
+// Conteúdo aprovado pelo Paulo em 2027-01-01 e revisado no mesmo dia:
+// "Entenda a FLUI" enxuta na home, "Como funciona o cálculo" em
+// /calcular e FAQ expandido em /faq, abaixo da dobra, com o mesmo
 // texto servido sem JavaScript por rota (fonte única em
 // shared/conteudo-paginas.mjs). Exemplos reproduzidos no motor
 // pricing-v3.1.0-beta; os valores dourados vivem em engine.test.ts.
@@ -17,26 +18,41 @@ const componente = readFileSync(
   resolve(raiz, "client/src/components/flui/ConteudoPaginas.tsx"),
   "utf8"
 );
+const paginaFaq = readFileSync(
+  resolve(raiz, "client/src/pages/Faq.tsx"),
+  "utf8"
+);
+const experiencia = readFileSync(
+  resolve(raiz, "client/src/pages/FluiExperience.tsx"),
+  "utf8"
+);
+const privacidade = readFileSync(
+  resolve(raiz, "client/src/pages/Privacy.tsx"),
+  "utf8"
+);
 const variantes: Map<string, string> = gerarVariantes(indexHtml);
 const home = variantes.get("index.html")!;
 const calcular = variantes.get("calcular/index.html")!;
+const faq = variantes.get("faq/index.html")!;
 
 describe("conteúdo das páginas (visível e sem JS)", () => {
-  it("home sem JS traz Entenda a FLUI com os cinco blocos e a nota", () => {
+  it("home sem JS traz Entenda a FLUI enxuta, com nota e links", () => {
     expect(home).toContain("Entenda a FLUI");
     expect(home).toContain("Preço justo não nasce de um chute");
     for (const bloco of [
-      "O problema que a FLUI resolve",
-      "Por que precificar um projeto digital é difícil",
-      "Como a FLUI transforma escopo em esforço, e esforço em preço",
-      "Para quem a FLUI foi feita",
-      "O que diferencia a metodologia FLUI",
+      "O problema",
+      "Escopo → esforço → preço",
+      "Preço justo dos dois lados",
     ]) {
       expect(home).toContain(bloco);
     }
-    expect(home).toContain("Preço justo dos dois lados");
+    // Seção 05 enxugada a pedido do Paulo: blocos longos fora da home.
+    expect(home).not.toContain("Por que precificar um projeto digital é difícil");
+    expect(home).not.toContain("O que diferencia a metodologia FLUI");
     expect(home).toContain("hipervalorizar o mercado de edição");
     expect(home).toContain("Valores de referência");
+    expect(home).toContain('href="https://www.fluibr.com/faq"');
+    expect(home).toContain('href="https://www.fluibr.com/calcular#como-funciona"');
   });
 
   it("/calcular sem JS traz metodologia, urgência, confiança e nota", () => {
@@ -49,7 +65,7 @@ describe("conteúdo das páginas (visível e sem JS)", () => {
       "Como interpretar o resultado",
       "O que a confiança mede — e o que ela não promete",
       "Exemplos práticos",
-      "Perguntas frequentes",
+      "Ficou alguma dúvida?",
     ]) {
       expect(calcular).toContain(bloco);
     }
@@ -77,15 +93,40 @@ describe("conteúdo das páginas (visível e sem JS)", () => {
     }
   });
 
-  it("FAQ completo no HTML, em acordeão acessível", () => {
-    expect(calcular).toContain("<details>");
-    expect(calcular).toContain("A FLUI cobra pelo cálculo? Precisa de login?");
-    expect(calcular).toContain(
-      "O que significa a confiança alta, média ou baixa do resultado?"
-    );
-    expect(calcular).toContain("E se o projeto mudar depois da estimativa?");
-    expect(componente).toContain('className="faq-item"');
-    expect(componente).toContain("<summary>");
+  it("/faq sem JS traz FAQ expandido agrupado, em acordeão acessível", () => {
+    expect(faq).toContain("<h1>Perguntas frequentes — FLUI</h1>");
+    for (const grupo of [
+      "Começando",
+      "Preço e escopo",
+      "Prazo, urgência e confiança",
+      "Vídeos curtos, pacotes e motion",
+      "Conta, projetos e relatos",
+    ]) {
+      expect(faq).toContain(grupo);
+    }
+    expect(faq).toContain("<details>");
+    expect(faq).toContain("A FLUI cobra pelo cálculo? Precisa de login?");
+    expect(faq).toContain("Material desorganizado encarece mesmo?");
+    expect(faq).toContain("O que acontece acima de 14 horas por dia?");
+    expect(faq).toContain("Quem decide quanto motion o vídeo vai ter?");
+    expect(faq).toContain("Para que servem os relatos de projetos reais?");
+    expect(faq).toContain("E se o projeto mudar depois da estimativa?");
+    // 25 perguntas no HTML e no FAQPage estruturado.
+    expect(faq.match(/<details>/g)).toHaveLength(25);
+    expect(faq).toContain('"@type":"FAQPage"');
+    expect(paginaFaq).toContain('className="faq-item"');
+    expect(paginaFaq).toContain("<summary>");
+    // FAQ saiu de /calcular, que só aponta para a página própria.
+    expect(calcular).not.toContain("A FLUI cobra pelo cálculo?");
+    expect(calcular).toContain('href="https://www.fluibr.com/faq"');
+  });
+
+  it("rodapés apontam para /faq sem perder o Instagram", () => {
+    for (const fonte of [experiencia, privacidade, paginaFaq]) {
+      expect(fonte).toContain('href="/faq"');
+      expect(fonte).toContain("Perguntas frequentes");
+      expect(fonte).toContain("@afluibrasil");
+    }
   });
 
   it("seções visíveis têm âncoras e llms.txt aponta para elas", () => {
@@ -93,6 +134,7 @@ describe("conteúdo das páginas (visível e sem JS)", () => {
     expect(componente).toContain('id="como-funciona"');
     expect(llms).toContain("https://www.fluibr.com/#entenda-a-flui");
     expect(llms).toContain("https://www.fluibr.com/calcular#como-funciona");
+    expect(llms).toContain("https://www.fluibr.com/faq");
   });
 
   it("build, quando presente, serve o conteúdo por rota", () => {
@@ -104,6 +146,8 @@ describe("conteúdo das páginas (visível e sem JS)", () => {
       "utf8"
     );
     expect(homeBuild).toContain("Preço justo dos dois lados");
+    const faqBuild = readFileSync(resolve(dist, "faq/index.html"), "utf8");
+    expect(faqBuild).toContain("Perguntas frequentes — FLUI");
     expect(calcularBuild).toContain("Urgência: quando o prazo pesa");
     expect(calcularBuild).toContain("R$ 2.950");
   });

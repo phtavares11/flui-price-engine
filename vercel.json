@@ -27,6 +27,7 @@
   "redirects": [
     { "source": "/calcular/", "destination": "/calcular", "permanent": true },
     { "source": "/privacidade/", "destination": "/privacidade", "permanent": true },
+    { "source": "/faq/", "destination": "/faq", "permanent": true },
     { "source": "/conta/", "destination": "/conta", "permanent": true },
     { "source": "/projetos/", "destination": "/projetos", "permanent": true },
     { "source": "/relatos/", "destination": "/relatos", "permanent": true }
@@ -34,6 +35,7 @@
   "rewrites": [
     { "source": "/calcular", "destination": "/calcular/index.html" },
     { "source": "/privacidade", "destination": "/privacidade/index.html" },
+    { "source": "/faq", "destination": "/faq/index.html" },
     { "source": "/conta", "destination": "/conta/index.html" },
     { "source": "/projetos", "destination": "/projetos/index.html" },
     { "source": "/relatos", "destination": "/relatos/index.html" }

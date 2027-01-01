@@ -13,7 +13,8 @@ import {
   EXEMPLOS,
   EXEMPLOS_INTRO,
   EXEMPLOS_NOTA,
-  FAQ_CALCULAR,
+  FAQ_FLUI,
+  FAQ_GRUPOS,
 } from "../shared/conteudo-paginas.mjs";
 
 const HOST = "https://www.fluibr.com";
@@ -75,7 +76,14 @@ function aplicarHead(html, rota) {
     `<meta name="twitter:description" content="${rota.descricaoSocial ?? rota.descricao}" />`,
     "twitter:description"
   );
-  if (!rota.dadosEstruturados) {
+  if (rota.jsonLd) {
+    saida = trocar(
+      saida,
+      /<script type="application\/ld\+json">[\s\S]*?<\/script>/,
+      `<script type="application/ld+json">${JSON.stringify(rota.jsonLd)}</script>`,
+      "JSON-LD"
+    );
+  } else if (!rota.dadosEstruturados) {
     saida = trocar(
       saida,
       /\s*<script type="application\/ld\+json">[\s\S]*?<\/script>/,
@@ -161,8 +169,10 @@ const CONTEUDO_HOME_HTML = `
         </ul>
         <p>
           Para estimar um projeto específico, use a
-          <a href="${HOST}/calcular">calculadora da FLUI</a> e leia
-          <a href="${HOST}/calcular#como-funciona">como funciona o cálculo</a>.
+          <a href="${HOST}/calcular">calculadora da FLUI</a>, leia
+          <a href="${HOST}/calcular#como-funciona">como funciona o cálculo</a>
+          ou tire dúvidas nas
+          <a href="${HOST}/faq">perguntas frequentes</a>.
           Resumo para assistentes de IA:
           <a href="${HOST}/llms.txt">llms.txt</a>.
           A FLUI também está no Instagram:
@@ -189,11 +199,12 @@ const CONTEUDO_CALCULAR_HTML = `
             `<h4>${escapar(exemplo.titulo)}</h4>\n${blocosHtml(exemplo.blocos)}`
         ).join("\n")}
         <p>${inline(EXEMPLOS_NOTA)}</p>
-        <h3>Perguntas frequentes</h3>
-        ${FAQ_CALCULAR.map(
-          (item) =>
-            `<details><summary>${escapar(item.pergunta)}</summary><p>${inline(item.resposta)}</p></details>`
-        ).join("\n")}
+        <h3>Ficou alguma dúvida?</h3>
+        <p>
+          Prazo, urgência, confiança, pacotes, motion e revisões estão
+          respondidos na página de
+          <a href="${HOST}/faq">perguntas frequentes da FLUI</a>.
+        </p>
         <p>
           Voltar para a <a href="${HOST}/">página inicial da FLUI</a> ou
           ler <a href="${HOST}/#entenda-a-flui">o que é a FLUI</a>.
@@ -201,6 +212,51 @@ const CONTEUDO_CALCULAR_HTML = `
           <a href="${HOST}/llms.txt">llms.txt</a>.
         </p>
       `;
+
+
+// Página /faq: mesmo conteúdo visível, agrupado, com FAQPage fiel às
+// perguntas e respostas publicadas (sem promessa de rich result).
+const CONTEUDO_FAQ_HTML = `
+        <h1>Perguntas frequentes — FLUI</h1>
+        <p>
+          Dúvidas de quem precifica edição de vídeo: preço, prazo, urgência,
+          confiança, pacotes e motion, para quem contrata e para quem cobra.
+          O resultado da calculadora é uma estimativa orientativa, com as
+          mesmas regras dos dois lados: sem hipervalorizar o mercado e sem
+          desvalorizá-lo.
+        </p>
+        ${FAQ_GRUPOS.map(
+          (grupo) =>
+            `<h2>${escapar(grupo.titulo)}</h2>\n` +
+            grupo.perguntas
+              .map(
+                (item) =>
+                  `<details><summary>${escapar(item.pergunta)}</summary><p>${inline(item.resposta)}</p></details>`
+              )
+              .join("\n")
+        ).join("\n")}
+        <p>
+          <a href="${HOST}/calcular">Calcular o valor do meu projeto</a> ou
+          ler <a href="${HOST}/calcular#como-funciona">como funciona o cálculo</a>.
+          Voltar para a <a href="${HOST}/">página inicial da FLUI</a>.
+          Resumo para assistentes de IA:
+          <a href="${HOST}/llms.txt">llms.txt</a>.
+        </p>
+      `;
+
+const FAQ_JSON_LD = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  inLanguage: "pt-BR",
+  mainEntity: FAQ_FLUI.map((item) => ({
+    "@type": "Question",
+    name: item.pergunta,
+    acceptedAnswer: {
+      "@type": "Answer",
+      text: item.resposta.replaceAll("**", ""),
+    },
+  })),
+};
 
 const ROTAS = [
   {
@@ -252,6 +308,17 @@ const ROTAS = [
           <a href="${HOST}/calcular">calcular o preço de um projeto</a>.
         </p>
       `,
+  },
+  {
+    arquivo: "faq/index.html",
+    titulo: "Perguntas frequentes — FLUI",
+    descricao:
+      "Dúvidas sobre preço de edição de vídeo: como a FLUI calcula, prazo e urgência, confiança da estimativa, pacotes de vídeos curtos, motion e revisões.",
+    canonical: `${HOST}/faq`,
+    robots: "index, follow",
+    dadosEstruturados: true,
+    jsonLd: FAQ_JSON_LD,
+    conteudoInicial: CONTEUDO_FAQ_HTML,
   },
   {
     arquivo: "conta/index.html",

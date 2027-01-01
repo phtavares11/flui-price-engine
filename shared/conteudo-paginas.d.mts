@@ -22,4 +22,10 @@ export const CONTEUDO_CALCULAR: SecaoConteudo[];
 export const EXEMPLOS_INTRO: string;
 export const EXEMPLOS: ExemploConteudo[];
 export const EXEMPLOS_NOTA: string;
-export const FAQ_CALCULAR: PerguntaConteudo[];
+export interface GrupoFaqConteudo {
+  titulo: string;
+  perguntas: PerguntaConteudo[];
+}
+
+export const FAQ_GRUPOS: GrupoFaqConteudo[];
+export const FAQ_FLUI: PerguntaConteudo[];

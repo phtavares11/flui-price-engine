@@ -10,6 +10,7 @@ import Projetos from "./pages/Projetos";
 import Relatos from "./pages/Relatos";
 import Conta from "./pages/Conta";
 import Privacy from "./pages/Privacy";
+import Faq from "./pages/Faq";
 
 
 function Router() {
@@ -21,6 +22,7 @@ function Router() {
       <Route path={"/relatos"} component={Relatos} />
       <Route path={"/conta"} component={Conta} />
       <Route path={"/privacidade"} component={Privacy} />
+      <Route path={"/faq"} component={Faq} />
       <Route path={"/404"} component={NotFound} />
       {/* Final fallback route */}
       <Route component={NotFound} />

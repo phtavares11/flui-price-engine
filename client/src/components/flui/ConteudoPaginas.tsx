@@ -1,16 +1,17 @@
 // Seções de conteúdo aprovadas pelo Paulo em 2027-01-01, abaixo da dobra:
-// "Entenda a FLUI" na home e "Como funciona o cálculo" em /calcular.
+// "Entenda a FLUI" (resumo curto) na home, "Como funciona o cálculo"
+// em /calcular e o FAQ expandido em /faq.
 // Os textos vivem em shared/conteudo-paginas.mjs, fonte única também do
 // texto legível sem JavaScript gerado em scripts/gerar-rotas-seo.mjs.
 import { Fragment, type ReactNode } from "react";
-import { ArrowRight, ChevronDown } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { Link } from "wouter";
 import {
   CONTEUDO_CALCULAR,
   CONTEUDO_HOME,
   EXEMPLOS,
   EXEMPLOS_INTRO,
   EXEMPLOS_NOTA,
-  FAQ_CALCULAR,
   type BlocoConteudo,
   type SecaoConteudo,
 } from "@shared/conteudo-paginas.mjs";
@@ -68,21 +69,34 @@ export function EntendaAFlui({
   onCalcular: () => void;
 }) {
   return (
-    <section id="entenda-a-flui" className="conteudo-section section-pad">
+    <section id="entenda-a-flui" className="conteudo-section conteudo-resumo-section section-pad">
       <div className="section-index">
         <span>{numero}</span>
         <span>ENTENDA A FLUI</span>
       </div>
-      <div className="conteudo-cabecalho">
+      <div className="conteudo-resumo">
         <p className="kicker">ENTENDA A FLUI</p>
         <h2>
           Preço justo não nasce de um chute. <em>Nasce do escopo.</em>
         </h2>
+        {CONTEUDO_HOME.map((secao) => (
+          <div className="conteudo-resumo-bloco" key={secao.titulo}>
+            <h3>{secao.titulo}</h3>
+            <Blocos blocos={secao.blocos} />
+          </div>
+        ))}
+        <div className="conteudo-resumo-acoes">
+          <button className="primary-button" onClick={onCalcular}>
+            Calcular o valor do meu projeto <ArrowRight size={18} />
+          </button>
+          <Link href="/calcular#como-funciona" className="line-button">
+            Como funciona o cálculo
+          </Link>
+          <Link href="/faq" className="line-button">
+            Perguntas frequentes
+          </Link>
+        </div>
       </div>
-      <GradeSecoes secoes={CONTEUDO_HOME} />
-      <button className="primary-button conteudo-cta" onClick={onCalcular}>
-        Calcular o valor do meu projeto <ArrowRight size={18} />
-      </button>
     </section>
   );
 }
@@ -114,19 +128,16 @@ export function ComoFuncionaOCalculo({ numero }: { numero: string }) {
         <p className="conteudo-nota">{comNegrito(EXEMPLOS_NOTA)}</p>
       </div>
 
-      <div className="conteudo-subsecao">
-        <h3 className="conteudo-subtitulo">Perguntas frequentes</h3>
-        <div className="faq-lista">
-          {FAQ_CALCULAR.map((item) => (
-            <details className="faq-item" key={item.pergunta}>
-              <summary>
-                <span>{item.pergunta}</span>
-                <ChevronDown size={18} aria-hidden="true" />
-              </summary>
-              <p>{comNegrito(item.resposta)}</p>
-            </details>
-          ))}
-        </div>
+      <div className="conteudo-subsecao conteudo-faq-link">
+        <h3 className="conteudo-subtitulo">Ficou alguma dúvida?</h3>
+        <p className="conteudo-intro">
+          Prazo, urgência, confiança, pacotes, motion, revisões e como usar a
+          estimativa dos dois lados — reunimos as respostas na página de
+          perguntas frequentes.
+        </p>
+        <Link href="/faq" className="line-button">
+          Ver perguntas frequentes <ArrowRight size={16} />
+        </Link>
       </div>
     </section>
   );
