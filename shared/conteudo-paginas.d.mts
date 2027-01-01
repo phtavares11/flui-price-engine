@@ -17,7 +17,13 @@ export interface PerguntaConteudo {
   resposta: string;
 }
 
-export const CONTEUDO_HOME: SecaoConteudo[];
+export interface CartaoHomeConteudo {
+  titulo: string;
+  rotulo: string;
+  texto: string;
+}
+
+export const CONTEUDO_HOME: CartaoHomeConteudo[];
 export const CONTEUDO_CALCULAR: SecaoConteudo[];
 export const EXEMPLOS_INTRO: string;
 export const EXEMPLOS: ExemploConteudo[];

@@ -1,10 +1,23 @@
 // Seções de conteúdo aprovadas pelo Paulo em 2027-01-01, abaixo da dobra:
-// "Entenda a FLUI" em carrossel de etapas na home, "Como funciona o cálculo"
+// "Entenda a FLUI" em carrossel expansível na home, "Como funciona o cálculo"
 // em /calcular e o FAQ expandido em /faq.
 // Os textos vivem em shared/conteudo-paginas.mjs, fonte única também do
 // texto legível sem JavaScript gerado em scripts/gerar-rotas-seo.mjs.
-import { Fragment, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import {
+  Fragment,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Layers,
+  MessageCircleQuestion,
+  Route,
+  Scale,
+  Users,
+} from "lucide-react";
 import { Link } from "wouter";
 import {
   CONTEUDO_CALCULAR,
@@ -61,6 +74,8 @@ function GradeSecoes({ secoes }: { secoes: SecaoConteudo[] }) {
   );
 }
 
+const ICONES_ETAPAS = [MessageCircleQuestion, Layers, Route, Users, Scale];
+
 export function EntendaAFlui({
   numero,
   onCalcular,
@@ -68,36 +83,23 @@ export function EntendaAFlui({
   numero: string;
   onCalcular: () => void;
 }) {
-  const trilho = useRef<HTMLDivElement>(null);
+  // Primeiro card aberto, os outros fechados como faixas; clicar numa
+  // faixa abre aquele card e fecha o anterior (Paulo, 2027-01-01).
   const [etapa, setEtapa] = useState(0);
   const total = CONTEUDO_HOME.length;
 
   function irPara(indice: number) {
-    const el = trilho.current;
-    if (!el) return;
-    const alvo = Math.max(0, Math.min(total - 1, indice));
-    const card = el.children[alvo] as HTMLElement | undefined;
-    if (card) {
-      el.scrollTo({ left: card.offsetLeft - el.offsetLeft, behavior: "smooth" });
-    }
-    setEtapa(alvo);
+    setEtapa(Math.max(0, Math.min(total - 1, indice)));
   }
 
-  function aoRolar() {
-    const el = trilho.current;
-    if (!el) return;
-    let maisProximo = 0;
-    let menorDistancia = Infinity;
-    Array.from(el.children).forEach((filho, indice) => {
-      const distancia = Math.abs(
-        (filho as HTMLElement).offsetLeft - el.offsetLeft - el.scrollLeft
-      );
-      if (distancia < menorDistancia) {
-        menorDistancia = distancia;
-        maisProximo = indice;
-      }
-    });
-    setEtapa(maisProximo);
+  function aoTeclar(evento: KeyboardEvent) {
+    if (evento.key === "ArrowRight") {
+      evento.preventDefault();
+      irPara(etapa + 1);
+    } else if (evento.key === "ArrowLeft") {
+      evento.preventDefault();
+      irPara(etapa - 1);
+    }
   }
 
   return (
@@ -112,38 +114,48 @@ export function EntendaAFlui({
           Preço justo não nasce de um chute. <em>Nasce do escopo.</em>
         </h2>
         <p className="conteudo-carrossel-dica">
-          Cinco etapas curtas: arraste para o lado ou use as setas.
+          Cinco etapas curtas: toque numa faixa para abrir.
         </p>
       </div>
 
       <div
         className="conteudo-carrossel"
         role="region"
-        aria-roledescription="carrossel"
+        aria-roledescription="carrossel expansível"
         aria-label="Entenda a FLUI em cinco etapas"
       >
-        <div
-          className="conteudo-carrossel-trilho"
-          ref={trilho}
-          onScroll={aoRolar}
-          tabIndex={0}
-          aria-label="Etapas: use as setas do teclado ou arraste para navegar"
-        >
-          {CONTEUDO_HOME.map((secao, indice) => (
-            <article
-              className="conteudo-carrossel-card"
-              key={secao.titulo}
-              role="group"
-              aria-roledescription="etapa"
-              aria-label={`Etapa ${indice + 1} de ${total}: ${secao.titulo}`}
-            >
-              <span className="conteudo-numero" aria-hidden="true">
-                {String(indice + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
-              </span>
-              <h3>{secao.titulo}</h3>
-              <Blocos blocos={secao.blocos} />
-            </article>
-          ))}
+        <div className="conteudo-expansivel" onKeyDown={aoTeclar}>
+          {CONTEUDO_HOME.map((cartao, indice) => {
+            const ativo = indice === etapa;
+            const Icone = ICONES_ETAPAS[indice];
+            return (
+              <button
+                type="button"
+                key={cartao.titulo}
+                className={`conteudo-expansivel-card${ativo ? " ativo" : ""}`}
+                onClick={() => irPara(indice)}
+                aria-expanded={ativo}
+                aria-label={`Etapa ${indice + 1} de ${total}: ${cartao.titulo}`}
+                aria-current={ativo ? "true" : undefined}
+              >
+                <span className="conteudo-expansivel-rotulo" aria-hidden="true">
+                  {cartao.rotulo}
+                </span>
+                <span className="conteudo-expansivel-conteudo">
+                  <span className="conteudo-expansivel-numero" aria-hidden="true">
+                    {String(indice + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
+                  </span>
+                  <span className="conteudo-expansivel-titulo">{cartao.titulo}</span>
+                  <span className="conteudo-expansivel-texto">
+                    {comNegrito(cartao.texto)}
+                  </span>
+                </span>
+                <span className="conteudo-expansivel-icone" aria-hidden="true">
+                  <Icone size={15} />
+                </span>
+              </button>
+            );
+          })}
         </div>
 
         <div className="conteudo-carrossel-controles">
@@ -157,13 +169,13 @@ export function EntendaAFlui({
             <ArrowLeft size={18} aria-hidden="true" />
           </button>
           <div className="conteudo-carrossel-indicadores">
-            {CONTEUDO_HOME.map((secao, indice) => (
+            {CONTEUDO_HOME.map((cartao, indice) => (
               <button
                 type="button"
-                key={secao.titulo}
+                key={cartao.titulo}
                 className={indice === etapa ? "ativo" : ""}
                 onClick={() => irPara(indice)}
-                aria-label={`Ir para a etapa ${indice + 1}: ${secao.titulo}`}
+                aria-label={`Ir para a etapa ${indice + 1}: ${cartao.titulo}`}
                 aria-current={indice === etapa ? "true" : undefined}
               />
             ))}

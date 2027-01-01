@@ -160,7 +160,7 @@
 .progress-steps { position: absolute; z-index: 1; top: 135px; left: 76px; display: flex; flex-direction: column; gap: 32px; }
 /* Fundo opaco igual ao painel: a linha passa atras das bolas e nunca
    aparece dentro delas nem sobre os numeros das etapas futuras. */
-.progress-steps span { position: relative; display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid rgba(255,255,255,.45); border-radius: 50%; background: var(--flui-ink); color: rgba(255,255,255,.72); font-size: 10px; transition: color .22s var(--ease-out), background .22s var(--ease-out), border .22s var(--ease-out); }
+.progress-steps span { position: relative; display: grid; place-items: center; width: 24px; height: 24px; border: 1px solid rgba(255,255,255,.45); border-radius: 50%; background: var(--flui-ink); color: rgba(255,255,255,.72); font-size: 10px; transition: color .22s var(--ease-out), background .22s var(--ease-out), border .22s var(--ease-out); }
 .progress-steps span.active { border-color: var(--flui-blue); background: var(--flui-blue); color: white; }
 .wizard-content { display: flex; align-items: center; padding: 64px 8vw 60px; }
 .wizard-intro, .wizard-question, .processing-state, .result-preview { width: 100%; max-width: 780px; margin: auto; }
@@ -1227,18 +1227,31 @@ html[data-aparencia="vidro"] .deadline-info-button:hover { background: var(--flu
   .faq-item p { padding: 0 20px 22px; }
 }
 
-/* Carrossel de etapas da home (seção 05, conteúdo completo contido) */
+/* Carrossel expansível da home (seção 05): card ativo largo, vizinhos em
+   faixas estreitas com rótulo vertical e ícone — referência visual do
+   Paulo em 2027-01-01, na identidade FLUI. Altura fixa, textos curtos e
+   nenhuma rolagem interna: a rolagem da página nunca fica presa no card. */
 .conteudo-cabecalho-carrossel { margin-bottom: 40px; }
 .conteudo-carrossel-dica { margin: 22px 0 0; color: rgba(0,0,0,.62); font-family: "IBM Plex Mono", monospace; font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; }
-.conteudo-carrossel-trilho { display: flex; gap: 18px; overflow-x: auto; padding: 6px 6px 18px; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-.conteudo-carrossel-trilho::-webkit-scrollbar { display: none; }
-.conteudo-carrossel-trilho:focus-visible { outline: 3px solid var(--flui-yellow); outline-offset: 4px; border-radius: 20px; }
-.conteudo-carrossel-card { flex: 0 0 min(600px, 86%); max-height: 600px; overflow-y: auto; padding: 38px; border-radius: 20px; background: var(--flui-white); box-shadow: var(--flui-shadow); scroll-snap-align: start; }
-.conteudo-carrossel-card h3 { margin: 0 0 20px; font-family: "Space Grotesk", sans-serif; font-size: clamp(1.6rem, 2.6vw, 2.3rem); font-weight: 700; letter-spacing: -.045em; line-height: 1.02; }
-.conteudo-carrossel-card p { margin: 0 0 16px; color: rgba(0,0,0,.72); font-size: 15px; line-height: 1.62; }
-.conteudo-carrossel-card p:last-child { margin-bottom: 0; }
-.conteudo-carrossel-card strong { color: var(--flui-ink); }
-.conteudo-carrossel-controles { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-top: 10px; }
+.conteudo-expansivel { display: flex; gap: 10px; height: 430px; touch-action: pan-y; }
+.conteudo-expansivel-card { position: relative; display: flex; flex: 0 0 58px; min-width: 0; overflow: hidden; padding: 0; border-radius: 999px; background: linear-gradient(180deg, #e7ecfd, #d3ddfb); color: var(--flui-ink); text-align: left; cursor: pointer; transition: flex .55s var(--ease-out), border-radius .55s var(--ease-out), background .55s var(--ease-out); }
+.conteudo-expansivel-card:nth-child(2) { background: linear-gradient(180deg, #eef0f7, #dde3f2); }
+.conteudo-expansivel-card:nth-child(3) { background: linear-gradient(180deg, #dbe5fd, #bccdf9); }
+.conteudo-expansivel-card:nth-child(4) { background: linear-gradient(180deg, #f3ecd8, #eadfba); }
+.conteudo-expansivel-card:nth-child(5) { background: linear-gradient(180deg, #e2e2e0, #cfcfcb); }
+.conteudo-expansivel-card.ativo { flex: 1 1 0; border-radius: 28px; background: radial-gradient(560px 340px at 110% -10%, rgba(255,200,0,.34), transparent 62%), linear-gradient(155deg, #1a5bf0, var(--flui-blue) 46%, var(--flui-blue-dark)); color: #ffffff; cursor: default; box-shadow: 0 24px 48px rgba(21,84,232,.28); }
+.conteudo-expansivel-rotulo { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(180deg); writing-mode: vertical-rl; color: rgba(0,0,0,.58); font-family: "IBM Plex Mono", monospace; font-size: 10px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; white-space: nowrap; opacity: 1; transition: opacity .25s var(--ease-out); }
+.conteudo-expansivel-card.ativo .conteudo-expansivel-rotulo { opacity: 0; }
+.conteudo-expansivel-conteudo { display: flex; flex-direction: column; justify-content: flex-end; width: 100%; min-width: 240px; padding: 38px 40px 84px; opacity: 0; transform: translateY(14px); transition: opacity .3s var(--ease-out) .12s, transform .45s var(--ease-out) .12s; pointer-events: none; }
+.conteudo-expansivel-card.ativo .conteudo-expansivel-conteudo { opacity: 1; transform: none; }
+.conteudo-expansivel-numero { margin-bottom: 18px; color: var(--flui-yellow); font-family: "IBM Plex Mono", monospace; font-size: 12px; font-weight: 600; letter-spacing: .08em; }
+.conteudo-expansivel-titulo { display: block; max-width: 560px; margin-bottom: 16px; font-family: "Space Grotesk", sans-serif; font-size: clamp(1.7rem, 3vw, 2.5rem); font-weight: 700; letter-spacing: -.045em; line-height: 1.02; }
+.conteudo-expansivel-texto { display: block; max-width: 540px; color: rgba(255,255,255,.88); font-size: 16px; line-height: 1.58; }
+.conteudo-expansivel-texto strong { color: #ffffff; }
+.conteudo-expansivel-icone { position: absolute; bottom: 22px; left: 50%; display: grid; place-items: center; width: 34px; height: 34px; transform: translateX(-50%); border-radius: 50%; background: #ffffff; color: var(--flui-blue); box-shadow: 0 6px 16px rgba(0,0,0,.14); transition: left .55s var(--ease-out), transform .55s var(--ease-out); }
+.conteudo-expansivel-card.ativo .conteudo-expansivel-icone { left: 40px; transform: none; }
+.conteudo-expansivel-card:focus-visible { outline: 3px solid var(--flui-yellow); outline-offset: 3px; }
+.conteudo-carrossel-controles { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-top: 22px; }
 .conteudo-carrossel-seta { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 999px; background: var(--flui-ink); color: var(--flui-paper); transition: opacity .18s var(--ease-out), transform .18s var(--ease-out); }
 .conteudo-carrossel-seta:hover:not(:disabled) { transform: scale(1.05); }
 .conteudo-carrossel-seta:disabled { opacity: .25; }
@@ -1246,6 +1259,18 @@ html[data-aparencia="vidro"] .deadline-info-button:hover { background: var(--flu
 .conteudo-carrossel-indicadores { display: flex; gap: 10px; }
 .conteudo-carrossel-indicadores button { width: 28px; height: 6px; border-radius: 999px; background: rgba(0,0,0,.18); transition: background .18s var(--ease-out); }
 .conteudo-carrossel-indicadores button.ativo { background: var(--flui-blue); }
+@media (max-width: 700px) {
+  .conteudo-expansivel { gap: 5px; height: 485px; }
+  .conteudo-expansivel-card { flex-basis: 30px; }
+  .conteudo-expansivel-conteudo { min-width: 175px; padding: 28px 20px 74px; }
+  .conteudo-expansivel-titulo { font-size: 1.35rem; }
+  .conteudo-expansivel-texto { font-size: 14.5px; line-height: 1.55; }
+  .conteudo-expansivel-icone { bottom: 16px; width: 24px; height: 24px; }
+  .conteudo-expansivel-card.ativo .conteudo-expansivel-icone { left: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .conteudo-expansivel-card, .conteudo-expansivel-conteudo, .conteudo-expansivel-icone, .conteudo-expansivel-rotulo { transition: none; }
+}
 .conteudo-resumo-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 28px; margin-top: 36px; }
 .conteudo-faq-link .line-button { margin-top: 8px; }
 /* Página /faq */

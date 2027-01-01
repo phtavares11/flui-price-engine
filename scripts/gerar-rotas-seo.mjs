@@ -133,6 +133,14 @@ function blocosHtml(blocos) {
     .join("\n");
 }
 
+// Cards curtos da home: mesma versão visível no carrossel expansível,
+// com links para o conteúdo completo em /calcular e /faq.
+function cartoesHomeHtml(cartoes) {
+  return cartoes
+    .map((cartao) => `<h3>${escapar(cartao.titulo)}</h3>\n<p>${inline(cartao.texto)}</p>`)
+    .join("\n");
+}
+
 function secoesHtml(secoes) {
   return secoes
     .map((secao) => `<h3>${escapar(secao.titulo)}</h3>\n${blocosHtml(secao.blocos)}`)
@@ -150,7 +158,7 @@ const CONTEUDO_HOME_HTML = `
         </p>
         <h2>Entenda a FLUI</h2>
         <p><strong>Preço justo não nasce de um chute. Nasce do escopo.</strong></p>
-        ${secoesHtml(CONTEUDO_HOME)}
+        ${cartoesHomeHtml(CONTEUDO_HOME)}
         <p>
           <a href="${HOST}/calcular">Calcular o valor do meu projeto</a>
         </p>

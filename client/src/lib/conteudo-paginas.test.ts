@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { gerarVariantes } from "../../../scripts/gerar-rotas-seo.mjs";
 
 // Conteúdo aprovado pelo Paulo em 2027-01-01 e revisado no mesmo dia:
-// "Entenda a FLUI" em carrossel na home, "Como funciona o cálculo" em
+// "Entenda a FLUI" em carrossel expansível na home, "Como funciona o cálculo" em
 // /calcular e FAQ expandido em /faq, abaixo da dobra, com o mesmo
 // texto servido sem JavaScript por rota (fonte única em
 // shared/conteudo-paginas.mjs). Exemplos reproduzidos no motor
@@ -18,6 +18,7 @@ const componente = readFileSync(
   resolve(raiz, "client/src/components/flui/ConteudoPaginas.tsx"),
   "utf8"
 );
+const css = readFileSync(resolve(raiz, "client/src/index.css"), "utf8");
 const paginaFaq = readFileSync(
   resolve(raiz, "client/src/pages/Faq.tsx"),
   "utf8"
@@ -36,31 +37,48 @@ const calcular = variantes.get("calcular/index.html")!;
 const faq = variantes.get("faq/index.html")!;
 
 describe("conteúdo das páginas (visível e sem JS)", () => {
-  it("home sem JS traz Entenda a FLUI completa, com nota e links", () => {
+  it("home sem JS traz os cards curtos da seção 05, com nota e links", () => {
     expect(home).toContain("Entenda a FLUI");
     expect(home).toContain("Preço justo não nasce de um chute");
-    // Conteúdo completo aprovado, em carrossel de etapas na página visível.
+    // Cinco temas em versão curta, fiel aos cards do carrossel expansível;
+    // o conteúdo completo vive em /calcular#como-funciona e /faq.
     for (const bloco of [
       "O problema que a FLUI resolve",
-      "Por que precificar um projeto digital é difícil",
-      "Como a FLUI transforma escopo em esforço, e esforço em preço",
+      "Por que precificar é difícil",
+      "Escopo vira esforço, esforço vira preço",
       "Para quem a FLUI foi feita",
-      "O que diferencia a metodologia FLUI",
+      "O diferencial da FLUI",
     ]) {
       expect(home).toContain(bloco);
     }
     expect(home).toContain("Preço justo dos dois lados");
-    expect(home).toContain("hipervalorizar o mercado de edição");
+    expect(home).toContain("sem hipervalorizar nem desvalorizar o mercado");
+    // Texto longo antigo não volta para a home (rolagem leve, pedido do Paulo).
+    expect(home).not.toContain("negociação no escuro");
+    expect(home).not.toContain("tabela por minuto quase nunca acerta");
     expect(home).toContain("Valores de referência");
     expect(home).toContain('href="https://www.fluibr.com/faq"');
     expect(home).toContain('href="https://www.fluibr.com/calcular#como-funciona"');
-    // Carrossel acessível: arrastar, setas, indicadores, sem autoplay.
-    expect(componente).toContain('aria-roledescription="carrossel"');
-    expect(componente).toContain("conteudo-carrossel-trilho");
+    // Carrossel expansível: card ativo largo, faixas com rótulo vertical,
+    // toque/teclado, sem autoplay e sem rolagem interna nos cards.
+    expect(componente).toContain('aria-roledescription="carrossel expansível"');
+    expect(componente).toContain("conteudo-expansivel-card");
+    expect(componente).toContain("aria-expanded={ativo}");
+    expect(componente).toContain("conteudo-expansivel-rotulo");
     expect(componente).toContain('aria-label="Etapa anterior"');
     expect(componente).toContain('aria-label="Próxima etapa"');
     expect(componente).toContain("conteudo-carrossel-indicadores");
     expect(componente).not.toContain("setInterval");
+    expect(componente).not.toContain("conteudo-carrossel-trilho");
+    expect(css).toContain("touch-action: pan-y");
+    expect(css).toContain("writing-mode: vertical-rl");
+    const blocoCss = css.slice(
+      css.indexOf("/* Carrossel expansível da home"),
+      css.indexOf(".conteudo-resumo-acoes")
+    );
+    expect(blocoCss).not.toContain("overflow-y: auto");
+    expect(blocoCss).not.toContain("overflow-x: auto");
+    expect(blocoCss).toContain("height: 430px");
   });
 
   it("/calcular sem JS traz metodologia, urgência, confiança e nota", () => {
