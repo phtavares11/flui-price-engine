@@ -1,10 +1,10 @@
 // Seções de conteúdo aprovadas pelo Paulo em 2027-01-01, abaixo da dobra:
-// "Entenda a FLUI" (resumo curto) na home, "Como funciona o cálculo"
+// "Entenda a FLUI" em carrossel de etapas na home, "Como funciona o cálculo"
 // em /calcular e o FAQ expandido em /faq.
 // Os textos vivem em shared/conteudo-paginas.mjs, fonte única também do
 // texto legível sem JavaScript gerado em scripts/gerar-rotas-seo.mjs.
-import { Fragment, type ReactNode } from "react";
-import { ArrowRight } from "lucide-react";
+import { Fragment, useRef, useState, type ReactNode } from "react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Link } from "wouter";
 import {
   CONTEUDO_CALCULAR,
@@ -68,34 +68,128 @@ export function EntendaAFlui({
   numero: string;
   onCalcular: () => void;
 }) {
+  const trilho = useRef<HTMLDivElement>(null);
+  const [etapa, setEtapa] = useState(0);
+  const total = CONTEUDO_HOME.length;
+
+  function irPara(indice: number) {
+    const el = trilho.current;
+    if (!el) return;
+    const alvo = Math.max(0, Math.min(total - 1, indice));
+    const card = el.children[alvo] as HTMLElement | undefined;
+    if (card) {
+      el.scrollTo({ left: card.offsetLeft - el.offsetLeft, behavior: "smooth" });
+    }
+    setEtapa(alvo);
+  }
+
+  function aoRolar() {
+    const el = trilho.current;
+    if (!el) return;
+    let maisProximo = 0;
+    let menorDistancia = Infinity;
+    Array.from(el.children).forEach((filho, indice) => {
+      const distancia = Math.abs(
+        (filho as HTMLElement).offsetLeft - el.offsetLeft - el.scrollLeft
+      );
+      if (distancia < menorDistancia) {
+        menorDistancia = distancia;
+        maisProximo = indice;
+      }
+    });
+    setEtapa(maisProximo);
+  }
+
   return (
-    <section id="entenda-a-flui" className="conteudo-section conteudo-resumo-section section-pad">
+    <section id="entenda-a-flui" className="conteudo-section section-pad">
       <div className="section-index">
         <span>{numero}</span>
         <span>ENTENDA A FLUI</span>
       </div>
-      <div className="conteudo-resumo">
+      <div className="conteudo-cabecalho conteudo-cabecalho-carrossel">
         <p className="kicker">ENTENDA A FLUI</p>
         <h2>
           Preço justo não nasce de um chute. <em>Nasce do escopo.</em>
         </h2>
-        {CONTEUDO_HOME.map((secao) => (
-          <div className="conteudo-resumo-bloco" key={secao.titulo}>
-            <h3>{secao.titulo}</h3>
-            <Blocos blocos={secao.blocos} />
-          </div>
-        ))}
-        <div className="conteudo-resumo-acoes">
-          <button className="primary-button" onClick={onCalcular}>
-            Calcular o valor do meu projeto <ArrowRight size={18} />
-          </button>
-          <Link href="/calcular#como-funciona" className="line-button">
-            Como funciona o cálculo
-          </Link>
-          <Link href="/faq" className="line-button">
-            Perguntas frequentes
-          </Link>
+        <p className="conteudo-carrossel-dica">
+          Cinco etapas curtas: arraste para o lado ou use as setas.
+        </p>
+      </div>
+
+      <div
+        className="conteudo-carrossel"
+        role="region"
+        aria-roledescription="carrossel"
+        aria-label="Entenda a FLUI em cinco etapas"
+      >
+        <div
+          className="conteudo-carrossel-trilho"
+          ref={trilho}
+          onScroll={aoRolar}
+          tabIndex={0}
+          aria-label="Etapas: use as setas do teclado ou arraste para navegar"
+        >
+          {CONTEUDO_HOME.map((secao, indice) => (
+            <article
+              className="conteudo-carrossel-card"
+              key={secao.titulo}
+              role="group"
+              aria-roledescription="etapa"
+              aria-label={`Etapa ${indice + 1} de ${total}: ${secao.titulo}`}
+            >
+              <span className="conteudo-numero" aria-hidden="true">
+                {String(indice + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
+              </span>
+              <h3>{secao.titulo}</h3>
+              <Blocos blocos={secao.blocos} />
+            </article>
+          ))}
         </div>
+
+        <div className="conteudo-carrossel-controles">
+          <button
+            type="button"
+            className="conteudo-carrossel-seta"
+            onClick={() => irPara(etapa - 1)}
+            disabled={etapa === 0}
+            aria-label="Etapa anterior"
+          >
+            <ArrowLeft size={18} aria-hidden="true" />
+          </button>
+          <div className="conteudo-carrossel-indicadores">
+            {CONTEUDO_HOME.map((secao, indice) => (
+              <button
+                type="button"
+                key={secao.titulo}
+                className={indice === etapa ? "ativo" : ""}
+                onClick={() => irPara(indice)}
+                aria-label={`Ir para a etapa ${indice + 1}: ${secao.titulo}`}
+                aria-current={indice === etapa ? "true" : undefined}
+              />
+            ))}
+          </div>
+          <button
+            type="button"
+            className="conteudo-carrossel-seta"
+            onClick={() => irPara(etapa + 1)}
+            disabled={etapa === total - 1}
+            aria-label="Próxima etapa"
+          >
+            <ArrowRight size={18} aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+
+      <div className="conteudo-resumo-acoes">
+        <button className="primary-button" onClick={onCalcular}>
+          Calcular o valor do meu projeto <ArrowRight size={18} />
+        </button>
+        <Link href="/calcular#como-funciona" className="line-button">
+          Como funciona o cálculo
+        </Link>
+        <Link href="/faq" className="line-button">
+          Perguntas frequentes
+        </Link>
       </div>
     </section>
   );

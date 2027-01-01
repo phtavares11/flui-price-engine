@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { gerarVariantes } from "../../../scripts/gerar-rotas-seo.mjs";
 
 // Conteúdo aprovado pelo Paulo em 2027-01-01 e revisado no mesmo dia:
-// "Entenda a FLUI" enxuta na home, "Como funciona o cálculo" em
+// "Entenda a FLUI" em carrossel na home, "Como funciona o cálculo" em
 // /calcular e FAQ expandido em /faq, abaixo da dobra, com o mesmo
 // texto servido sem JavaScript por rota (fonte única em
 // shared/conteudo-paginas.mjs). Exemplos reproduzidos no motor
@@ -36,23 +36,31 @@ const calcular = variantes.get("calcular/index.html")!;
 const faq = variantes.get("faq/index.html")!;
 
 describe("conteúdo das páginas (visível e sem JS)", () => {
-  it("home sem JS traz Entenda a FLUI enxuta, com nota e links", () => {
+  it("home sem JS traz Entenda a FLUI completa, com nota e links", () => {
     expect(home).toContain("Entenda a FLUI");
     expect(home).toContain("Preço justo não nasce de um chute");
+    // Conteúdo completo aprovado, em carrossel de etapas na página visível.
     for (const bloco of [
-      "O problema",
-      "Escopo → esforço → preço",
-      "Preço justo dos dois lados",
+      "O problema que a FLUI resolve",
+      "Por que precificar um projeto digital é difícil",
+      "Como a FLUI transforma escopo em esforço, e esforço em preço",
+      "Para quem a FLUI foi feita",
+      "O que diferencia a metodologia FLUI",
     ]) {
       expect(home).toContain(bloco);
     }
-    // Seção 05 enxugada a pedido do Paulo: blocos longos fora da home.
-    expect(home).not.toContain("Por que precificar um projeto digital é difícil");
-    expect(home).not.toContain("O que diferencia a metodologia FLUI");
+    expect(home).toContain("Preço justo dos dois lados");
     expect(home).toContain("hipervalorizar o mercado de edição");
     expect(home).toContain("Valores de referência");
     expect(home).toContain('href="https://www.fluibr.com/faq"');
     expect(home).toContain('href="https://www.fluibr.com/calcular#como-funciona"');
+    // Carrossel acessível: arrastar, setas, indicadores, sem autoplay.
+    expect(componente).toContain('aria-roledescription="carrossel"');
+    expect(componente).toContain("conteudo-carrossel-trilho");
+    expect(componente).toContain('aria-label="Etapa anterior"');
+    expect(componente).toContain('aria-label="Próxima etapa"');
+    expect(componente).toContain("conteudo-carrossel-indicadores");
+    expect(componente).not.toContain("setInterval");
   });
 
   it("/calcular sem JS traz metodologia, urgência, confiança e nota", () => {

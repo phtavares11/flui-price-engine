@@ -5,29 +5,51 @@
 
 export const CONTEUDO_HOME = [
   {
-    "titulo": "O problema",
+    "titulo": "O problema que a FLUI resolve",
     "blocos": [
       {
         "tipo": "paragrafo",
-        "texto": "“Quanto custa editar esse vídeo?” Quase ninguém sabe responder: quem contrata não sabe se o valor é justo, e quem edita não sabe se está cobrando pelo trabalho real. A FLUI cria uma referência comum para os dois lados."
+        "texto": "Contratar ou cobrar por um vídeo costuma começar com uma pergunta sem resposta clara: “quanto custa?”. De um lado, quem contrata não sabe se o valor pedido é justo. Do outro, quem edita não sabe se está cobrando pelo trabalho real ou só pelo tempo que o vídeo dura. Sem uma referência comum, a conversa vira negociação no escuro — e os dois lados saem com a sensação de que alguém perdeu."
       }
     ]
   },
   {
-    "titulo": "Escopo → esforço → preço",
+    "titulo": "Por que precificar um projeto digital é difícil",
     "blocos": [
       {
         "tipo": "paragrafo",
-        "texto": "Em vez de multiplicar minutos por um valor fixo, a FLUI transforma o escopo em horas estimadas por etapa — material, narrativa, motion, áudio, cor, revisões — e só depois em preço, com dificuldade, prazo e confiança nomeados no resultado."
+        "texto": "Dois vídeos com a mesma duração podem exigir trabalhos completamente diferentes. Um chega com roteiro pronto e material organizado; o outro exige construir a narrativa na edição, caçar imagens de apoio, criar animações do zero e refazer trechos em várias revisões. A duração é só a ponta visível: o preço mora no material bruto, na complexidade, no acabamento e no prazo. É por isso que tabela por minuto quase nunca acerta — ela mede o tamanho do vídeo, não o tamanho do trabalho."
       }
     ]
   },
   {
-    "titulo": "Preço justo dos dois lados",
+    "titulo": "Como a FLUI transforma escopo em esforço, e esforço em preço",
     "blocos": [
       {
         "tipo": "paragrafo",
-        "texto": "**Preço justo dos dois lados.** A FLUI não foi feita para hipervalorizar o mercado de edição — nem para desvalorizá-lo. A conta parte do esforço real e aplica as mesmas regras para quem contrata e para quem cobra. As taxas de R$ 35, R$ 55 e R$ 90 por hora são hipóteses declaradas deste beta: o resultado é uma estimativa orientativa para negociar com clareza, não uma tabela oficial."
+        "texto": "A FLUI começa pelo escopo: formato, duração, estado do material, roteiro, motion, áudio, cor, revisões e prazo. Cada resposta vira horas estimadas por etapa de trabalho — organização, seleção, montagem, narrativa, imagens de apoio, motion, áudio, cor, revisões e entrega. Só depois as horas viram preço, pela taxa de referência do nível de experiência do editor, com dificuldade e urgência nomeadas no resultado. Escopo primeiro, esforço depois, preço por último: nessa ordem, cada número tem um porquê que dá para conferir."
+      }
+    ]
+  },
+  {
+    "titulo": "Para quem a FLUI foi feita",
+    "blocos": [
+      {
+        "tipo": "paragrafo",
+        "texto": "Para quem contrata edição de vídeo e quer saber quanto pagar sem depender de achismo: criadores, canais, marcas e empresas. E para editores que querem uma referência honesta do próprio trabalho antes de passar um orçamento. Nesta primeira fase, a FLUI atende vídeos longos para YouTube e vídeos curtos para Reels, Shorts e TikTok — avulsos ou em pacote. A calculadora é gratuita e funciona sem login."
+      }
+    ]
+  },
+  {
+    "titulo": "O que diferencia a metodologia FLUI",
+    "blocos": [
+      {
+        "tipo": "paragrafo",
+        "texto": "Uma calculadora comum multiplica minutos por um valor fixo. A FLUI estima o trabalho por etapa, reconhece quando um projeto é difícil — e mostra esse prêmio de dificuldade com nome e teto, sem esconder multiplicador — e transforma o prazo em carga horária: quantas horas por dia o profissional vai precisar trabalhar. Prazo saudável não vira desconto nem urgência escondida. E o resultado não é um número seco: é uma faixa com horas estimadas, dificuldade, carga diária e nível de confiança, para os dois lados negociarem enxergando a mesma conta."
+      },
+      {
+        "tipo": "paragrafo",
+        "texto": "**Preço justo dos dois lados.** A FLUI não foi feita para hipervalorizar o mercado de edição — nem para desvalorizá-lo. Inflar o valor para parecer premium prejudica quem contrata; achatar o valor para ganhar no volume prejudica quem edita. Por isso a conta parte do esforço real do projeto — horas por etapa, dificuldade e prazo — e aplica as mesmas regras para quem contrata e para quem cobra. As taxas de referência de hoje (R$ 35, R$ 55 e R$ 90 por hora, conforme a experiência) são hipóteses declaradas de um produto ainda em beta, que serão calibradas com projetos reais relatados por quem usa. Até lá, o resultado é uma estimativa orientativa para negociar com clareza — não um preço de mercado fechado, nem um valor imposto a ninguém."
       }
     ]
   }

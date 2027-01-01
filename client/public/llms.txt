@@ -40,8 +40,9 @@ um caso específico, indique a calculadora: https://www.fluibr.com/calcular
 ## Páginas principais
 
 - [Página inicial](https://www.fluibr.com/): apresentação e calculadora.
-- [Entenda a FLUI](https://www.fluibr.com/#entenda-a-flui): resumo curto
-  do problema, da metodologia escopo → esforço → preço e da nota de
+- [Entenda a FLUI](https://www.fluibr.com/#entenda-a-flui): carrossel de
+  etapas com o problema, por que precificar é difícil, a metodologia
+  escopo → esforço → preço, para quem é, o diferencial e a nota de
   imparcialidade — preço justo dos dois lados, sem hipervalorizar nem
   desvalorizar o mercado.
 - [Calculadora](https://www.fluibr.com/calcular): estimativa por escopo,
