@@ -65,6 +65,10 @@ describe("conteúdo das páginas (visível e sem JS)", () => {
     expect(componente).toContain("conteudo-expansivel-card");
     expect(componente).toContain("aria-expanded={ativo}");
     expect(componente).toContain("conteudo-expansivel-rotulo");
+    // Sem símbolos nas faixas: número da etapa e rótulo orientam (Paulo).
+    expect(componente).toContain("conteudo-expansivel-faixa-numero");
+    expect(componente).not.toContain("conteudo-expansivel-icone");
+    expect(css).not.toContain("conteudo-expansivel-icone");
     expect(componente).toContain('aria-label="Etapa anterior"');
     expect(componente).toContain('aria-label="Próxima etapa"');
     expect(componente).toContain("conteudo-carrossel-indicadores");

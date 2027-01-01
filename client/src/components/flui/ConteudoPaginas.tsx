@@ -9,15 +9,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Layers,
-  MessageCircleQuestion,
-  Route,
-  Scale,
-  Users,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Link } from "wouter";
 import {
   CONTEUDO_CALCULAR,
@@ -74,8 +66,6 @@ function GradeSecoes({ secoes }: { secoes: SecaoConteudo[] }) {
   );
 }
 
-const ICONES_ETAPAS = [MessageCircleQuestion, Layers, Route, Users, Scale];
-
 export function EntendaAFlui({
   numero,
   onCalcular,
@@ -127,7 +117,6 @@ export function EntendaAFlui({
         <div className="conteudo-expansivel" onKeyDown={aoTeclar}>
           {CONTEUDO_HOME.map((cartao, indice) => {
             const ativo = indice === etapa;
-            const Icone = ICONES_ETAPAS[indice];
             return (
               <button
                 type="button"
@@ -150,8 +139,8 @@ export function EntendaAFlui({
                     {comNegrito(cartao.texto)}
                   </span>
                 </span>
-                <span className="conteudo-expansivel-icone" aria-hidden="true">
-                  <Icone size={15} />
+                <span className="conteudo-expansivel-faixa-numero" aria-hidden="true">
+                  {String(indice + 1).padStart(2, "0")}
                 </span>
               </button>
             );
