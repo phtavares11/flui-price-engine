@@ -1,8 +1,9 @@
 User-agent: *
 Allow: /
 Allow: /llms.txt
-Disallow: /conta
-Disallow: /projetos
-Disallow: /relatos
+
+# /conta, /projetos e /relatos NÃO levam Disallow de propósito: elas
+# servem meta robots noindex, e o buscador precisa rastrear para ler o
+# noindex. A proteção dos dados é o login, não o robots.txt.
 
 Sitemap: https://www.fluibr.com/sitemap.xml

@@ -13,11 +13,11 @@ const sitemap = readFileSync(
 const indexHtml = readFileSync(resolve(raiz, "client/index.html"), "utf8");
 
 describe("SEO (www.fluibr.com)", () => {
-  it("robots libera públicas e protege rotas privadas", () => {
+  it("robots libera públicas e deixa o noindex das privadas ser lido", () => {
     expect(robots).toContain("Allow: /");
-    expect(robots).toContain("Disallow: /conta");
-    expect(robots).toContain("Disallow: /projetos");
-    expect(robots).toContain("Disallow: /relatos");
+    expect(robots).not.toContain("Disallow: /conta");
+    expect(robots).not.toContain("Disallow: /projetos");
+    expect(robots).not.toContain("Disallow: /relatos");
     expect(robots).toContain("Sitemap: https://www.fluibr.com/sitemap.xml");
   });
 
