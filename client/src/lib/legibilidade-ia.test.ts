@@ -41,11 +41,13 @@ describe("legibilidade para IAs de busca", () => {
     expect(llms.toLowerCase()).not.toContain("depoimento");
   });
 
-  it("robots libera llms.txt e mantém rotas privadas bloqueadas", () => {
+  it("robots libera llms.txt e não bloqueia o noindex das privadas", () => {
     expect(robots).toContain("Allow: /llms.txt");
-    expect(robots).toContain("Disallow: /conta");
-    expect(robots).toContain("Disallow: /projetos");
-    expect(robots).toContain("Disallow: /relatos");
+    // Sem Disallow nas privadas: o buscador precisa rastrear para ler o
+    // meta robots noindex servido em cada uma (ver seo-rotas.test.ts).
+    expect(robots).not.toContain("Disallow: /conta");
+    expect(robots).not.toContain("Disallow: /projetos");
+    expect(robots).not.toContain("Disallow: /relatos");
   });
 
   it("build, quando presente, carrega texto e llms.txt", () => {

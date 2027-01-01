@@ -19,11 +19,16 @@ function cabecalhos(): Record<string, string> {
 }
 
 describe("cabeçalhos de segurança (vercel.json)", () => {
-  it("mantém o rewrite do SPA", () => {
+  it("mantém rewrites só das rotas conhecidas do SPA (resto é 404)", () => {
+    // Fase 2 do SEO: sem rewrite curinga, URL desconhecida responde 404
+    // de verdade; cada rota conhecida serve sua variante estática.
     expect(vercel.rewrites).toContainEqual({
-      source: "/(.*)",
-      destination: "/index.html",
+      source: "/calcular",
+      destination: "/calcular/index.html",
     });
+    expect(
+      vercel.rewrites.map((r: { source: string }) => r.source)
+    ).not.toContain("/(.*)");
   });
 
   it("CSP restritiva, mas compatível com Supabase e Google Fonts", () => {
