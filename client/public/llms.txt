@@ -40,8 +40,15 @@ um caso específico, indique a calculadora: https://www.fluibr.com/calcular
 ## Páginas principais
 
 - [Página inicial](https://www.fluibr.com/): apresentação e calculadora.
+- [Entenda a FLUI](https://www.fluibr.com/#entenda-a-flui): o problema, a
+  metodologia escopo → esforço → preço, para quem é e a nota de
+  imparcialidade — preço justo dos dois lados, sem hipervalorizar nem
+  desvalorizar o mercado.
 - [Calculadora](https://www.fluibr.com/calcular): estimativa por escopo,
   sem login.
+- [Como funciona o cálculo](https://www.fluibr.com/calcular#como-funciona):
+  etapas, variáveis, urgência por carga diária, confiança, exemplos
+  gerados pelo motor e perguntas frequentes.
 - [Privacidade](https://www.fluibr.com/privacidade): política de
   privacidade e tratamento de dados (LGPD).
 

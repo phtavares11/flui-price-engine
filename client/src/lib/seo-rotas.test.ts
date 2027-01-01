@@ -33,7 +33,7 @@ describe("SEO por rota (variantes estáticas)", () => {
     );
     // Texto legível sem JS preservado, com o h1 da página.
     expect(html).toContain("<h1>Calcular preço de edição de vídeo</h1>");
-    expect(html).toContain("Como a FLUI calcula");
+    expect(html).toContain("Como funciona o cálculo");
   });
 
   it("/privacidade tem title e canonical próprios, sem apontar para a home", () => {
