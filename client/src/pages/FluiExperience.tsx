@@ -41,6 +41,13 @@ import {
   apagarMeusDados,
   buscarProfile,
   entrarWaitlist,
+  entrarWaitlistLogado,
+  formatarContadorWaitlist,
+  isErroMigracaoWaitlist,
+  metadadosWaitlistCadastro,
+  sairWaitlist,
+  sincronizarMinhaWaitlist,
+  trocarPapelWaitlist,
   enviarRelato,
   excluirProjeto,
   garantirProfile,
@@ -59,6 +66,7 @@ import {
   validarWaitlist,
   type Papel,
   type Profile,
+  type WaitlistEstado,
   type SavedProject,
   type SavedReport,
 } from "@/lib/flui-data";
@@ -271,8 +279,12 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
   const [waitlistRole, setWaitlistRole] = useState<"contratante" | "prestador">("contratante");
   const [waitlistEmail, setWaitlistEmail] = useState("");
   const [waitlistSent, setWaitlistSent] = useState(false);
+  const [waitlistOutcome, setWaitlistOutcome] = useState<"novo" | "duplicado" | null>(null);
+  const [waitlistConviteDispensado, setWaitlistConviteDispensado] = useState(false);
   const [waitlistError, setWaitlistError] = useState("");
-  const [waitlistCount, setWaitlistCount] = useState(0);
+  const [waitlistCount, setWaitlistCount] = useState<number | null>(null);
+  const [minhaWaitlist, setMinhaWaitlist] = useState<WaitlistEstado | null>(null);
+  const [minhaWaitlistStatus, setMinhaWaitlistStatus] = useState<"carregando" | "pronto" | "indisponivel">("carregando");
   const [profileOpen, setProfileOpen] = useState(false);
   const [authMode, setAuthMode] = useState<"entrar" | "cadastrar" | "recuperar" | "nova-senha">("entrar");
   const [profileName, setProfileName] = useState("");
@@ -280,6 +292,7 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
   const [profilePassword, setProfilePassword] = useState("");
   const [profileRole, setProfileRole] = useState<Papel>("contratante");
   const [profileConsent, setProfileConsent] = useState(false);
+  const [profileWaitlistConsent, setProfileWaitlistConsent] = useState(false);
   const [profileTitle, setProfileTitle] = useState("");
   const [saveOpen, setSaveOpen] = useState(false);
   const [saveBusy, setSaveBusy] = useState(false);
@@ -386,8 +399,10 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
     let cancelled = false;
     supabase
       .rpc("waitlist_count")
-      .then(({ data }) => {
-        if (!cancelled && typeof data === "number") setWaitlistCount(data);
+      .then(({ data, error }) => {
+        if (cancelled) return;
+        // Falha de leitura mostra "—", nunca um "00" falso.
+        setWaitlistCount(!error && typeof data === "number" ? data : null);
       });
     return () => {
       cancelled = true;
@@ -406,6 +421,35 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
         if (!cancelled) setProfile(dados);
       })
       .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [authUser]);
+
+  // Unificação lista × conta: no login confirmado, vincula registro com o
+  // mesmo e-mail ou conclui o opt-in aceito no cadastro. Sem migração
+  // aplicada, o estado fica indisponível — sem fingir que está fora/dentro.
+  useEffect(() => {
+    if (!authUser || !supabase) {
+      setMinhaWaitlist(null);
+      setMinhaWaitlistStatus("pronto");
+      return;
+    }
+    let cancelled = false;
+    setMinhaWaitlistStatus("carregando");
+    if (authUser.papel === "contratante" || authUser.papel === "prestador") {
+      setWaitlistRole(authUser.papel);
+    }
+    sincronizarMinhaWaitlist()
+      .then((estado) => {
+        if (cancelled) return;
+        setMinhaWaitlist(estado);
+        setMinhaWaitlistStatus("pronto");
+        if (estado) setWaitlistRole(estado.papel);
+      })
+      .catch(() => {
+        if (!cancelled) setMinhaWaitlistStatus("indisponivel");
+      });
     return () => {
       cancelled = true;
     };
@@ -1135,6 +1179,24 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
     setAuthMode(mode);
     setProfileError("");
     setProfileNotice("");
+    setProfileConsent(false);
+    setProfileWaitlistConsent(false);
+    setProfileOpen(true);
+    setMenuOpen(false);
+  };
+
+  // Lista → conta: mesmo e-mail e papel preenchidos; consentimentos nascem
+  // desmarcados porque conta é outro aceite.
+  const openProfileFromWaitlist = (mode: "entrar" | "cadastrar") => {
+    setPendingSave(false);
+    setPendingReport(false);
+    setAuthMode(mode);
+    setProfileEmail(waitlistEmail.trim().toLowerCase());
+    setProfileRole(waitlistRole);
+    setProfileConsent(false);
+    setProfileWaitlistConsent(false);
+    setProfileError("");
+    setProfileNotice("");
     setProfileOpen(true);
     setMenuOpen(false);
   };
@@ -1210,6 +1272,11 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
               nome: profileName.trim(),
               papel: profileRole,
               consentimento_em: consentimentoEm,
+              ...metadadosWaitlistCadastro({
+                aceitou: profileWaitlistConsent,
+                papel: profileRole,
+                consentimentoEm,
+              }),
             },
           },
         });
@@ -1221,12 +1288,31 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
             papel: profileRole,
             consentimentoEm,
           }).catch(() => undefined);
-          await entrarNaConta(data.user.id, "Conta criada. Bem-vindo à FLUI.");
+          let mensagemConta = "Conta criada. Bem-vindo à FLUI.";
+          if (profileWaitlistConsent) {
+            try {
+              const estado = await sincronizarMinhaWaitlist();
+              if (estado) {
+                setMinhaWaitlist(estado);
+                setMinhaWaitlistStatus("pronto");
+                if (estado.resultado === "criado")
+                  setWaitlistCount((current) => (current === null ? current : current + 1));
+                mensagemConta = "Conta criada. Bem-vindo à FLUI. Você também entrou na lista de espera.";
+              } else {
+                mensagemConta = "Conta criada. Não conseguimos concluir sua entrada na lista agora; você pode tentar de novo na sua conta, sem criar outro cadastro.";
+              }
+            } catch {
+              mensagemConta = "Conta criada. Não conseguimos concluir sua entrada na lista agora; você pode tentar de novo na sua conta, sem criar outro cadastro.";
+            }
+          }
+          await entrarNaConta(data.user.id, mensagemConta);
         } else {
           setProfileNotice(
             pendingSave || pendingReport
               ? "Conta criada. Enviamos um e-mail de confirmação — clique no link e depois entre aqui que a gente conclui o que ficou pendente, sem perder sua estimativa. Se não chegar em alguns minutos, olhe a caixa de spam."
-              : "Conta criada. Enviamos um e-mail de confirmação — clique no link e depois entre aqui. Se não chegar em alguns minutos, olhe a caixa de spam.",
+              : profileWaitlistConsent
+                ? "Conta criada. Enviamos um e-mail de confirmação — clique no link e depois entre aqui. Sua entrada na lista de espera fica guardada com o mesmo e-mail."
+                : "Conta criada. Enviamos um e-mail de confirmação — clique no link e depois entre aqui. Se não chegar em alguns minutos, olhe a caixa de spam.",
           );
           setAuthMode("entrar");
         }
@@ -1261,6 +1347,7 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
     setProjects([]);
     setReports([]);
     setProfile(null);
+    setMinhaWaitlist(null);
     setDeleteConfirm(false);
     setMenuOpen(false);
     navigate("/");
@@ -1268,14 +1355,14 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
     toast("Você saiu da sua conta. Seus projetos continuam salvos nela.");
   };
 
-  const handleDeleteData = async () => {
+  const handleDeleteData = async (sairDaLista = false) => {
     if (!authUser) return;
     if (!deleteConfirm) {
       setDeleteConfirm(true);
       return;
     }
     try {
-      await apagarMeusDados(authUser.id);
+      await apagarMeusDados(authUser.id, sairDaLista);
       limparRascunhoLocal();
       setAnswers(initialAnswers);
       setResult(null);
@@ -1284,6 +1371,7 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
       setProjects([]);
       setReports([]);
       setProfile(null);
+      setMinhaWaitlist(null);
       setDeleteConfirm(false);
       navigate("/");
       window.scrollTo({ top: 0 });
@@ -1297,27 +1385,110 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
 
   const handleWaitlistSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!supabaseConfigurado) {
+      setWaitlistError(AVISO_SEM_SUPABASE);
+      return;
+    }
+    // Logado: um toque com o e-mail da conta, sem redigitar — mas com aceite.
+    if (authUser) {
+      if (!waitlistConsent) {
+        setWaitlistError("Para entrar na lista, é preciso aceitar o uso do seu e-mail conforme a Política de Privacidade.");
+        return;
+      }
+      setWaitlistError("");
+      setWaitlistBusy(true);
+      try {
+        const estado = await entrarWaitlistLogado(waitlistRole, "logado");
+        if (!estado || estado.resultado === "conflito") {
+          setWaitlistError("Não conseguimos concluir sua entrada na lista agora. Confira em Minha conta ou tente de novo em instantes.");
+          return;
+        }
+        setMinhaWaitlist(estado);
+        setMinhaWaitlistStatus("pronto");
+        if (estado.resultado === "criado")
+          setWaitlistCount((current) => (current === null ? current : current + 1));
+        toast.success("Você está na lista. Quando a próxima etapa abrir, avisaremos por e-mail.");
+      } catch (error) {
+        if (isErroMigracaoWaitlist(error)) {
+          // Prévia antes da migração: registra pelo caminho público atual e
+          // avisa que o vínculo entra quando a migração for aplicada.
+          try {
+            const resultado = await entrarWaitlist(authUser.email, waitlistRole);
+            if (resultado === "ok")
+              setWaitlistCount((current) => (current === null ? current : current + 1));
+            setWaitlistOutcome(resultado === "ok" ? "novo" : "duplicado");
+            setWaitlistSent(true);
+          } catch {
+            setWaitlistError("Não foi possível concluir o cadastro. Tente novamente em instantes.");
+          }
+        } else {
+          setWaitlistError("Não foi possível concluir o cadastro. Tente novamente em instantes.");
+        }
+      } finally {
+        setWaitlistBusy(false);
+      }
+      return;
+    }
     const erro = validarWaitlist({ email: waitlistEmail, consentimento: waitlistConsent });
     if (erro) {
       setWaitlistError(erro);
-      return;
-    }
-    if (!supabaseConfigurado) {
-      setWaitlistError(AVISO_SEM_SUPABASE);
       return;
     }
     setWaitlistError("");
     setWaitlistBusy(true);
     try {
       const resultado = await entrarWaitlist(waitlistEmail, waitlistRole);
-      if (resultado === "ok") setWaitlistCount((current) => current + 1);
+      if (resultado === "ok")
+        setWaitlistCount((current) => (current === null ? current : current + 1));
+      setWaitlistOutcome(resultado === "ok" ? "novo" : "duplicado");
+      setWaitlistConviteDispensado(false);
       setWaitlistSent(true);
-      if (resultado === "duplicado")
-        toast("Esse e-mail já estava na lista — você continua nela.");
     } catch {
       setWaitlistError("Não foi possível concluir o cadastro. Tente novamente em instantes.");
     } finally {
       setWaitlistBusy(false);
+    }
+  };
+
+  // Gestão da lista em /conta.
+  const handleEntrarListaConta = async (papel: Papel): Promise<boolean> => {
+    try {
+      const estado = await entrarWaitlistLogado(papel, "conta");
+      if (!estado || estado.resultado === "conflito") return false;
+      setMinhaWaitlist(estado);
+      setMinhaWaitlistStatus("pronto");
+      if (estado.resultado === "criado")
+        setWaitlistCount((current) => (current === null ? current : current + 1));
+      toast.success("Você entrou na lista de espera.");
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const handleTrocarPapelLista = async (papel: Papel): Promise<boolean> => {
+    if (minhaWaitlist?.papel === papel) return true;
+    try {
+      const estado = await trocarPapelWaitlist(papel);
+      if (!estado) return false;
+      setMinhaWaitlist(estado);
+      toast.success("Papel na lista atualizado.");
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const handleSairLista = async (): Promise<boolean> => {
+    try {
+      const saiu = await sairWaitlist();
+      if (!saiu) return false;
+      setMinhaWaitlist(null);
+      setWaitlistCount((current) => (current === null ? current : Math.max(0, current - 1)));
+      toast.success("Você saiu da lista de espera. Pode entrar de novo quando quiser.");
+      return true;
+    } catch {
+      return false;
     }
   };
 
@@ -1723,7 +1894,78 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
 
       {pagina === "inicio" && <section id="waitlist" className="waitlist-section section-pad">
         <div className="section-index section-index-light"><span>06</span><span>LISTA DE ESPERA</span></div>
-        <div className="waitlist-layout"><div className="waitlist-copy"><p className="kicker">A PRÓXIMA FLUI</p><h2>Lista de espera<br /><em>da FLUI.</em></h2><p className="waitlist-lede">Em breve, o marketplace completo. Match entre quem contrata e quem entrega, com preço transparente desde o primeiro contato.</p><div className="waitlist-count"><strong>{waitlistCount.toString().padStart(2, "0")}</strong><span>NA LISTA</span></div><div className="waitlist-progress"><div className="waitlist-progress-fill" style={{ width: `${Math.min(100, Math.max(3, (waitlistCount / 1000) * 100))}%` }} /><div className="waitlist-milestones"><span><i className="yellow-dot" />100 <small>Confirmamos que existe demanda</small></span><span><i className="green-dot" />500 <small>FLUI abre em beta para esse grupo</small></span><span><i className="blue-dot" />1000 <small>Lançamento completo</small></span></div></div></div><div className="waitlist-card"><div className="waitlist-card-top"><span>ENTRAR NA LISTA</span><span>FLUI / 2026</span></div><h3>De que lado<br />você está?</h3><div className="role-toggle"><button className={waitlistRole === "contratante" ? "active" : ""} onClick={() => setWaitlistRole("contratante")} type="button">Contratante</button><button className={waitlistRole === "prestador" ? "active" : ""} onClick={() => setWaitlistRole("prestador")} type="button">Prestador</button></div>{waitlistSent ? <div className="waitlist-success"><Check size={24} /><strong>Você está na lista.</strong><span>Quando a próxima etapa abrir, avisaremos por e-mail.</span></div> : <form onSubmit={handleWaitlistSubmit}><label htmlFor="waitlist-email">Seu melhor e-mail</label><div className="email-field"><Mail size={17} /><input id="waitlist-email" type="email" placeholder="seu@email.com" value={waitlistEmail} onChange={(event) => setWaitlistEmail(event.target.value)} /></div><label className="waitlist-consent"><input type="checkbox" checked={waitlistConsent} onChange={(event) => setWaitlistConsent(event.target.checked)} /><span>Aceito que a FLUI guarde meu e-mail para avisar sobre o lançamento, conforme a <Link href="/privacidade">Política de Privacidade</Link>.</span></label>{waitlistError && <p className="form-error">{waitlistError}</p>}<button className="primary-button full-button" type="submit" disabled={waitlistBusy}>{waitlistBusy ? "Entrando…" : "Entrar"} <ArrowRight size={18} /></button></form>}<p className="card-footnote"><span className="yellow-dot" />Sem spam. Só notícias sobre a próxima FLUI.</p></div></div>
+        <div className="waitlist-layout">
+          <div className="waitlist-copy">
+            <p className="kicker">A PRÓXIMA FLUI</p>
+            <h2>Lista de espera<br /><em>da FLUI.</em></h2>
+            <p className="waitlist-lede">Em breve, o marketplace completo. Match entre quem contrata e quem entrega, com preço transparente desde o primeiro contato.</p>
+            <div className="waitlist-count"><strong>{formatarContadorWaitlist(waitlistCount)}</strong><span>NA LISTA</span></div>
+            <div className="waitlist-progress">
+              <div className="waitlist-progress-fill" style={{ width: `${waitlistCount === null ? 0 : Math.min(100, Math.max(3, (waitlistCount / 1000) * 100))}%` }} />
+              <div className="waitlist-milestones">
+                <span><i className="yellow-dot" />100 <small>Confirmamos que existe demanda</small></span>
+                <span><i className="green-dot" />500 <small>FLUI abre em beta para esse grupo</small></span>
+                <span><i className="blue-dot" />1000 <small>Lançamento completo</small></span>
+              </div>
+            </div>
+          </div>
+          <div className="waitlist-card">
+            <div className="waitlist-card-top"><span>ENTRAR NA LISTA</span><span>FLUI / 2026</span></div>
+            {authUser && minhaWaitlist ? (
+              <>
+                <h3>Você já está<br />na lista.</h3>
+                <div className="waitlist-success">
+                  <Check size={24} />
+                  <strong>Você já está na lista.</strong>
+                  <span>Avisaremos {minhaWaitlist.email} quando a próxima etapa abrir. Você entrou como {minhaWaitlist.papel}.</span>
+                  <div className="waitlist-success-actions">
+                    <button className="draft-reset-button" type="button" onClick={() => { navigate("/conta"); window.scrollTo({ top: 0 }); }}>Gerenciar na minha conta</button>
+                  </div>
+                </div>
+              </>
+            ) : waitlistSent ? (
+              <>
+                <h3>{waitlistOutcome === "duplicado" ? <>Você continua<br />na lista.</> : <>Você está<br />na lista.</>}</h3>
+                <div className="waitlist-success">
+                  <Check size={24} />
+                  <strong>{waitlistOutcome === "duplicado" ? "Esse e-mail já estava na lista — você continua nela." : "Você está na lista."}</strong>
+                  <span>{waitlistOutcome === "duplicado" ? "Se ainda não tem conta com ele, você pode criar agora para salvar projetos e relatos." : "Quando a próxima etapa abrir, avisaremos por e-mail. Quer também salvar projetos e relatos? Crie sua conta com o mesmo e-mail — a calculadora continua livre, com ou sem conta."}</span>
+                  {!authUser && !waitlistConviteDispensado && (
+                    <div className="waitlist-success-actions">
+                      <button className="primary-button full-button" type="button" onClick={() => openProfileFromWaitlist("cadastrar")}>Criar conta com este e-mail <ArrowRight size={18} /></button>
+                      {waitlistOutcome === "duplicado" && (
+                        <button className="draft-reset-button" type="button" onClick={() => openProfileFromWaitlist("entrar")}>Já tenho conta</button>
+                      )}
+                      <button className="back-link" type="button" onClick={() => setWaitlistConviteDispensado(true)}>Agora não</button>
+                    </div>
+                  )}
+                </div>
+              </>
+            ) : (
+              <>
+                <h3>{authUser ? <>Entrar<br />na lista.</> : <>De que lado<br />você está?</>}</h3>
+                <div className="role-toggle">
+                  <button className={waitlistRole === "contratante" ? "active" : ""} onClick={() => setWaitlistRole("contratante")} type="button">Contratante</button>
+                  <button className={waitlistRole === "prestador" ? "active" : ""} onClick={() => setWaitlistRole("prestador")} type="button">Prestador</button>
+                </div>
+                <form onSubmit={handleWaitlistSubmit}>
+                  {authUser ? (
+                    <p className="waitlist-account-email">Usaremos o e-mail da sua conta: {authUser.email}. De que lado você está nessa próxima etapa?</p>
+                  ) : (
+                    <>
+                      <label htmlFor="waitlist-email">Seu melhor e-mail</label>
+                      <div className="email-field"><Mail size={17} /><input id="waitlist-email" type="email" placeholder="seu@email.com" value={waitlistEmail} onChange={(event) => setWaitlistEmail(event.target.value)} /></div>
+                    </>
+                  )}
+                  <label className="waitlist-consent"><input type="checkbox" checked={waitlistConsent} onChange={(event) => setWaitlistConsent(event.target.checked)} /><span>Aceito que a FLUI guarde meu e-mail para avisar sobre o lançamento, conforme a <Link href="/privacidade">Política de Privacidade</Link>.</span></label>
+                  {waitlistError && <p className="form-error" role="alert">{waitlistError}</p>}
+                  <button className="primary-button full-button" type="submit" disabled={waitlistBusy}>{waitlistBusy ? "Entrando…" : authUser ? "Entrar na lista com minha conta" : "Entrar"} <ArrowRight size={18} /></button>
+                </form>
+              </>
+            )}
+            <p className="card-footnote"><span className="yellow-dot" />Sem spam. Só notícias sobre a próxima FLUI.</p>
+          </div>
+        </div>
       </section>}
 
       {(pagina === "projetos" || pagina === "relatos" || pagina === "conta") && (
@@ -1735,13 +1977,18 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
           reports={reports}
           dashboardLoading={dashboardLoading}
           deleteConfirm={deleteConfirm}
+          waitlistEstado={minhaWaitlist}
+          waitlistStatus={minhaWaitlistStatus}
           onOpenProfile={openProfile}
           onNovoProjeto={resetCalculator}
           onRelatar={() => { navigate("/calcular"); window.scrollTo({ top: 0 }); }}
           onAbrirProjeto={setDetailProject}
           onRenomearProjeto={abrirRenomear}
           onLogout={() => void logout()}
-          onDeleteData={() => void handleDeleteData()}
+          onDeleteData={(sairDaLista) => void handleDeleteData(sairDaLista)}
+          onEntrarLista={handleEntrarListaConta}
+          onTrocarPapelLista={handleTrocarPapelLista}
+          onSairLista={handleSairLista}
         />
       )}
 
@@ -1765,6 +2012,8 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
               <div className="role-toggle"><button className={profileRole === "contratante" ? "active" : ""} onClick={() => setProfileRole("contratante")} type="button">Contratante</button><button className={profileRole === "prestador" ? "active" : ""} onClick={() => setProfileRole("prestador")} type="button">Prestador</button></div>
             </div>
             <label className="consent-line"><input type="checkbox" checked={profileConsent} onChange={(event) => setProfileConsent(event.target.checked)} /><span>Aceito que a FLUI guarde meus dados para manter minha conta, projetos e relatos, conforme a <Link href="/privacidade">Política de Privacidade</Link>.</span></label>
+            <label className="consent-line"><input type="checkbox" checked={profileWaitlistConsent} onChange={(event) => setProfileWaitlistConsent(event.target.checked)} /><span>Quero entrar também na lista de espera da próxima etapa e receber o aviso de abertura por e-mail. Opcional — posso sair da lista quando quiser.</span></label>
+            <p className="auth-consent-note">São dois aceites diferentes: um para manter sua conta, projetos e relatos; outro, opcional, para avisarmos sobre a próxima etapa.</p>
           </>}
           {profileError && <p className="form-error" role="alert">{profileError}</p>}
           {profileNotice && <p className="form-success" role="status">{profileNotice}</p>}

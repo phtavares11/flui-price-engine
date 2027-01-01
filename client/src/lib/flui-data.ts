@@ -9,6 +9,16 @@ import { supabase } from "@/lib/supabase";
 
 export type Papel = "contratante" | "prestador";
 
+export type OrigemWaitlist = "lista" | "cadastro" | "conta" | "logado";
+
+export type WaitlistEstado = {
+  email: string;
+  papel: Papel;
+  criadoEm: string;
+  origem: OrigemWaitlist;
+  resultado: "criado" | "vinculado" | "ja_vinculado" | "atualizado" | "conflito";
+};
+
 export type Profile = {
   nome: string | null;
   papel: Papel | null;
@@ -147,6 +157,66 @@ export function validarWaitlist(input: { email: string; consentimento: boolean }
   if (!input.consentimento)
     return "Para entrar na lista, é preciso aceitar o uso do seu e-mail conforme a Política de Privacidade.";
   return "";
+}
+
+// Contador público: falha de leitura nunca vira "00" falso.
+export function formatarContadorWaitlist(count: number | null): string {
+  return count === null ? "—" : count.toString().padStart(2, "0");
+}
+
+// Opt-in da lista no cadastro: metadados só quando a pessoa marca a caixa.
+// Sem marcar, nenhum aceite da lista é inventado.
+export function metadadosWaitlistCadastro(input: {
+  aceitou: boolean;
+  papel: Papel;
+  consentimentoEm: string;
+}): Record<string, string | boolean> {
+  if (!input.aceitou) return {};
+  return {
+    waitlist_optin: true,
+    waitlist_papel: input.papel,
+    waitlist_consentimento_em: input.consentimentoEm,
+  };
+}
+
+// Migração do PR #20 ainda não aplicada no Supabase: a interface degrada com
+// honestidade em vez de fingir estado da lista.
+export function isErroMigracaoWaitlist(error: unknown): boolean {
+  const e = error as { code?: string; message?: string } | null | undefined;
+  const code = e?.code ?? "";
+  const message = (e?.message ?? "").toLowerCase();
+  return (
+    ["PGRST202", "PGRST204", "42883", "42P01", "42703"].includes(code) ||
+    message.includes("sincronizar_minha_waitlist") ||
+    message.includes("minha_waitlist") ||
+    message.includes("entrar_lista_logado") ||
+    message.includes("could not find the function") ||
+    message.includes("column waitlist.origem") ||
+    message.includes("'origem' column")
+  );
+}
+
+type WaitlistRow = {
+  email: string;
+  papel: Papel;
+  criado_em: string | null;
+  origem: OrigemWaitlist;
+  resultado: WaitlistEstado["resultado"];
+};
+
+export function waitlistRowToEstado(row: WaitlistRow): WaitlistEstado {
+  return {
+    email: row.email,
+    papel: row.papel,
+    criadoEm: row.criado_em ?? "",
+    origem: row.origem,
+    resultado: row.resultado,
+  };
+}
+
+function primeiraWaitlist(data: unknown): WaitlistEstado | null {
+  const rows = Array.isArray(data) ? (data as WaitlistRow[]) : [];
+  return rows[0] ? waitlistRowToEstado(rows[0]) : null;
 }
 
 // Mensagens amigáveis, sem vazar detalhes internos do provedor.
@@ -291,24 +361,77 @@ export async function enviarRelato(
   return reportRowToSaved(data as ReportRow);
 }
 
-export async function entrarWaitlist(email: string, papel: Papel): Promise<"ok" | "duplicado"> {
+export async function entrarWaitlist(
+  email: string,
+  papel: Papel,
+): Promise<"ok" | "duplicado"> {
   const client = requireSupabase();
-  const { error } = await client.from("waitlist").insert({
+  const base = {
     email: email.trim().toLowerCase(),
     papel,
     consentimento_em: new Date().toISOString(),
-  });
+  };
+  let { error } = await client.from("waitlist").insert({ ...base, origem: "lista" });
+  // Prévia antes da migração: coluna origem ainda não existe em produção.
+  if (error && isErroMigracaoWaitlist(error)) {
+    ({ error } = await client.from("waitlist").insert(base));
+  }
   if (!error) return "ok";
   // 23505 = violação de unicidade: e-mail já está na lista.
   if ((error as { code?: string }).code === "23505") return "duplicado";
   throw error;
 }
 
+// Funções autenticadas estreitas: nenhuma aceita e-mail como parâmetro.
+export async function sincronizarMinhaWaitlist(): Promise<WaitlistEstado | null> {
+  const client = requireSupabase();
+  const { data, error } = await client.rpc("sincronizar_minha_waitlist");
+  if (error) throw error;
+  return primeiraWaitlist(data);
+}
+
+export async function buscarMinhaWaitlist(): Promise<WaitlistEstado | null> {
+  const client = requireSupabase();
+  const { data, error } = await client.rpc("minha_waitlist");
+  if (error) throw error;
+  return primeiraWaitlist(data);
+}
+
+export async function entrarWaitlistLogado(
+  papel: Papel,
+  origem: Exclude<OrigemWaitlist, "lista"> = "logado",
+): Promise<WaitlistEstado | null> {
+  const client = requireSupabase();
+  const { data, error } = await client.rpc("entrar_lista_logado", {
+    p_papel: papel,
+    p_consentimento_em: new Date().toISOString(),
+    p_origem: origem,
+  });
+  if (error) throw error;
+  return primeiraWaitlist(data);
+}
+
+export async function trocarPapelWaitlist(papel: Papel): Promise<WaitlistEstado | null> {
+  const client = requireSupabase();
+  const { data, error } = await client.rpc("trocar_papel_lista", { p_papel: papel });
+  if (error) throw error;
+  return primeiraWaitlist(data);
+}
+
+export async function sairWaitlist(): Promise<boolean> {
+  const client = requireSupabase();
+  const { data, error } = await client.rpc("sair_da_lista");
+  if (error) throw error;
+  return data === true;
+}
+
 // Exclusão de dados do usuário (LGPD). Apaga projetos, relatos e profile via
 // RLS e encerra a sessão. A conta de autenticação em si só pode ser removida
 // com a chave secreta — passo manual no painel, documentado na privacidade.
-export async function apagarMeusDados(userId: string) {
+export async function apagarMeusDados(userId: string, sairDaLista = false) {
   const client = requireSupabase();
+  // Escolha separada e expressa: só sai da lista se a pessoa marcou a caixa.
+  if (sairDaLista) await sairWaitlist();
   const reports = await client.from("reports").delete().eq("user_id", userId);
   if (reports.error) throw reports.error;
   const projects = await client.from("projects").delete().eq("user_id", userId);

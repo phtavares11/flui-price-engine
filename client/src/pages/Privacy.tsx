@@ -30,7 +30,7 @@ export default function Privacy() {
           <br />
           <em>sem letra miúda.</em>
         </h1>
-        <p className="privacy-updated">Última atualização: 17 de dezembro de 2026.</p>
+        <p className="privacy-updated">Última atualização: 1º de janeiro de 2027.</p>
 
         <div className="privacy-body">
           <h2>O que a FLUI coleta</h2>
@@ -55,7 +55,7 @@ export default function Privacy() {
             </li>
             <li>
               <strong>Lista de espera:</strong> e-mail e papel (contratante ou prestador), com a
-              data do seu consentimento.
+              data do seu consentimento e a origem da entrada.
             </li>
           </ul>
 
@@ -86,7 +86,18 @@ export default function Privacy() {
             encerra a sessão na hora. A remoção definitiva da conta de acesso é concluída pela
             equipe da FLUI no painel do provedor — se quiser esse passo final, ou qualquer outra
             solicitação sobre seus dados, fale com a gente pelo e-mail de contato divulgado no
-            site.
+            site. Na sua conta, você também pode sair da lista de espera quando quiser; sair da
+            lista apaga esse registro e não apaga sua conta, projetos ou relatos.
+          </p>
+
+          <h2>Conta e lista de espera</h2>
+          <p>
+            Conta e lista de espera são cadastros separados. Criar conta não coloca você na
+            lista, e entrar na lista não cria conta. Se você aceitar os dois com o mesmo e-mail
+            confirmado, vinculamos os registros para reconhecer você e evitar duplicidade. Você
+            pode sair da lista sem apagar sua conta, e apagar os dados da conta não remove você
+            da lista sem a sua escolha expressa. O contador público da lista mostra só o número
+            de registros, nunca os e-mails.
           </p>
 
           <h2>Consentimento</h2>
