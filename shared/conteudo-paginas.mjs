@@ -32,7 +32,7 @@ export const CONTEUDO_HOME = [
   {
     "titulo": "O diferencial da FLUI",
     "rotulo": "O diferencial",
-    "texto": "Calculadora comum multiplica minutos por um valor fixo. A FLUI estima o trabalho por etapa, mostra o prêmio de dificuldade com nome e teto e transforma o prazo em carga horária: quantas horas por dia o profissional vai trabalhar. O resultado é uma faixa com horas, dificuldade, carga diária e confiança. **Preço justo dos dois lados:** sem hipervalorizar nem desvalorizar o mercado, com as mesmas regras para quem contrata e para quem cobra."
+    "texto": "Calculadora comum multiplica minutos por um valor fixo. A FLUI estima o trabalho por etapa, mostra o prêmio de dificuldade com nome e teto e transforma o prazo em carga horária diária do profissional. O resultado é uma faixa com horas, dificuldade, carga diária e confiança. **Preço justo dos dois lados:** sem hipervalorizar nem desvalorizar o mercado, com as mesmas regras para quem contrata e para quem cobra."
   }
 ];
 

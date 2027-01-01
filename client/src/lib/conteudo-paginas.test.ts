@@ -49,8 +49,8 @@ describe("conteúdo das páginas (visível e sem JS)", () => {
     expect(CONTEUDO_HOME).toHaveLength(5);
     for (const cartao of CONTEUDO_HOME) {
       const caracteres = cartao.texto.replaceAll("**", "").length;
-      expect(caracteres).toBeGreaterThanOrEqual(350);
-      expect(caracteres).toBeLessThanOrEqual(480);
+      expect(caracteres).toBeGreaterThanOrEqual(380);
+      expect(caracteres).toBeLessThanOrEqual(440);
       expect(home).toContain(cartao.titulo);
     }
     for (const bloco of [
@@ -95,8 +95,14 @@ describe("conteúdo das páginas (visível e sem JS)", () => {
     );
     expect(blocoCss).not.toContain("overflow-y: auto");
     expect(blocoCss).not.toContain("overflow-x: auto");
-    expect(blocoCss).toContain("height: 340px");
-    expect(blocoCss).toContain("height: 460px");
+    expect(blocoCss).toContain("height: 354px");
+    expect(blocoCss).toContain("height: 457px");
+    // Grade interna fixa a partir do topo (especificação do Paulo):
+    // nada centralizado pelo tamanho do texto, título com espaço de
+    // duas linhas para o texto começar sempre na mesma altura.
+    expect(blocoCss).toContain("justify-content: flex-start");
+    expect(blocoCss).not.toContain("justify-content: flex-end");
+    expect(blocoCss).toContain("min-height: calc(2 * 1.02em)");
     // Indicadores são bolinhas tocáveis, não retângulos/pílulas (Paulo).
     expect(css).toContain(
       ".conteudo-carrossel-indicadores button { position: relative; width: 44px; height: 44px;"
