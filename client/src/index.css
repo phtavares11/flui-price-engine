@@ -1256,9 +1256,11 @@ html[data-aparencia="vidro"] .deadline-info-button:hover { background: var(--flu
 .conteudo-carrossel-seta:hover:not(:disabled) { transform: scale(1.05); }
 .conteudo-carrossel-seta:disabled { opacity: .25; }
 .conteudo-carrossel-seta:focus-visible, .conteudo-carrossel-indicadores button:focus-visible { outline: 3px solid var(--flui-yellow); outline-offset: 3px; }
-.conteudo-carrossel-indicadores { display: flex; gap: 10px; }
-.conteudo-carrossel-indicadores button { width: 28px; height: 6px; border-radius: 999px; background: rgba(0,0,0,.18); transition: background .18s var(--ease-out); }
-.conteudo-carrossel-indicadores button.ativo { background: var(--flui-blue); }
+.conteudo-carrossel-indicadores { display: flex; align-items: center; gap: 2px; }
+.conteudo-carrossel-indicadores button { position: relative; width: 44px; height: 44px; border-radius: 50%; background: transparent; }
+.conteudo-carrossel-indicadores button::after { position: absolute; top: 50%; left: 50%; width: 8px; height: 8px; border-radius: 50%; background: rgba(0,0,0,.22); content: ""; transform: translate(-50%, -50%); transition: width .18s var(--ease-out), height .18s var(--ease-out), background .18s var(--ease-out); }
+.conteudo-carrossel-indicadores button:hover::after { background: rgba(0,0,0,.42); }
+.conteudo-carrossel-indicadores button.ativo::after { width: 10px; height: 10px; background: var(--flui-blue); }
 @media (max-width: 700px) {
   .conteudo-expansivel { gap: 5px; height: 485px; }
   .conteudo-expansivel-card { flex-basis: 30px; }
@@ -1271,7 +1273,8 @@ html[data-aparencia="vidro"] .deadline-info-button:hover { background: var(--flu
   .conteudo-expansivel-card, .conteudo-expansivel-conteudo, .conteudo-expansivel-faixa-numero, .conteudo-expansivel-rotulo { transition: none; }
 }
 .conteudo-resumo-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 28px; margin-top: 36px; }
-.conteudo-faq-link .line-button { margin-top: 8px; }
+.conteudo-faq-link .draft-reset-button { margin-top: 8px; }
+.conteudo-resumo-acoes .back-link, .faq-cta .back-link { min-height: 44px; padding: 8px 0; }
 /* Página /faq */
 .faq-section { background: var(--flui-paper); }
 .faq-cabecalho { max-width: 980px; margin-bottom: 56px; }

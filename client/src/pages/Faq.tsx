@@ -73,7 +73,7 @@ export default function Faq() {
           <Link href="/calcular" className="primary-button">
             Calcular o valor do meu projeto <ArrowRight size={18} />
           </Link>
-          <Link href="/calcular#como-funciona" className="line-button">
+          <Link href="/calcular#como-funciona" className="back-link">
             Como funciona o cálculo
           </Link>
         </div>

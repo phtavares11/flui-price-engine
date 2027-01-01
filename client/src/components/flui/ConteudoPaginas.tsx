@@ -185,10 +185,10 @@ export function EntendaAFlui({
         <button className="primary-button" onClick={onCalcular}>
           Calcular o valor do meu projeto <ArrowRight size={18} />
         </button>
-        <Link href="/calcular#como-funciona" className="line-button">
+        <Link href="/calcular#como-funciona" className="draft-reset-button">
           Como funciona o cálculo
         </Link>
-        <Link href="/faq" className="line-button">
+        <Link href="/faq" className="back-link">
           Perguntas frequentes
         </Link>
       </div>
@@ -230,7 +230,7 @@ export function ComoFuncionaOCalculo({ numero }: { numero: string }) {
           estimativa dos dois lados — reunimos as respostas na página de
           perguntas frequentes.
         </p>
-        <Link href="/faq" className="line-button">
+        <Link href="/faq" className="draft-reset-button">
           Ver perguntas frequentes <ArrowRight size={16} />
         </Link>
       </div>

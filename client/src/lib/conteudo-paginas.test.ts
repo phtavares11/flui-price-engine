@@ -83,6 +83,34 @@ describe("conteúdo das páginas (visível e sem JS)", () => {
     expect(blocoCss).not.toContain("overflow-y: auto");
     expect(blocoCss).not.toContain("overflow-x: auto");
     expect(blocoCss).toContain("height: 430px");
+    // Indicadores são bolinhas tocáveis, não retângulos/pílulas (Paulo).
+    expect(css).toContain(
+      ".conteudo-carrossel-indicadores button { position: relative; width: 44px; height: 44px;"
+    );
+    expect(css).toContain(
+      ".conteudo-carrossel-indicadores button::after"
+    );
+    expect(css).toContain("width: 8px; height: 8px; border-radius: 50%");
+    expect(css).toContain(
+      ".conteudo-carrossel-indicadores button.ativo::after"
+    );
+    expect(css).not.toContain(
+      ".conteudo-carrossel-indicadores button { width: 28px; height: 6px;"
+    );
+    // Links secundários reutilizam o padrão existente da FLUI
+    // ("Começar de novo" azul / "Voltar" cinza), sem o sublinhado pesado
+    // do line-button que destoava nos prints do Paulo.
+    expect(componente).not.toContain('className="line-button"');
+    expect(paginaFaq).not.toContain('className="line-button"');
+    expect(componente).toContain(
+      '<Link href="/calcular#como-funciona" className="draft-reset-button">'
+    );
+    expect(componente).toContain(
+      '<Link href="/faq" className="back-link">'
+    );
+    expect(paginaFaq).toContain(
+      '<Link href="/calcular#como-funciona" className="back-link">'
+    );
   });
 
   it("/calcular sem JS traz metodologia, urgência, confiança e nota", () => {
