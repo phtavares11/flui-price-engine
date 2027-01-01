@@ -1306,3 +1306,18 @@ html[data-aparencia="vidro"] .deadline-info-button:hover { background: var(--flu
 .faq-grupo { margin-top: 56px; }
 .faq-grupo-titulo { margin: 0 0 20px; color: var(--flui-blue); font-family: "IBM Plex Mono", monospace; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
 .faq-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 28px; margin-top: 64px; }
+
+/* Unificação lista × conta (PR #20): mesmo padrão discreto da conta. */
+.account-waitlist { display: grid; gap: 14px; max-width: 520px; margin-top: 38px; padding-top: 26px; border-top: 1px solid var(--flui-line); }
+.account-waitlist .kicker { margin: 0; }
+.account-waitlist p { margin: 0; color: var(--flui-muted); font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; }
+.account-waitlist form { display: grid; gap: 14px; }
+.account-role-toggle { max-width: 420px; }
+.account-waitlist-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 26px; }
+.account-waitlist-confirm { display: grid; gap: 10px; }
+.account-waitlist-confirm strong { font-family: "Space Grotesk", sans-serif; text-transform: uppercase; letter-spacing: -.03em; }
+.account-delete-waitlist { flex-basis: 100%; max-width: 520px; }
+.waitlist-success-actions { display: grid; gap: 8px; margin-top: 14px; }
+.waitlist-success-actions .primary-button { justify-content: center; }
+.waitlist-account-email { margin: 0 0 18px; color: rgba(0,0,0,.62); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.auth-consent-note { margin: 0; color: var(--flui-muted); font-size: 12px; line-height: 1.45; }

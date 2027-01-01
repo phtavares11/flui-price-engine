@@ -5,12 +5,13 @@
 // o que muda é a organização. Sem conta, cada página convida a entrar sem
 // quebrar — e depois de entrar a pessoa cai em /conta, como decidido.
 
+import { useState } from "react";
 import { ArrowRight, ArrowUpRight, CircleUserRound, FilePlus2, Info, LogOut, Pencil, Trash2 } from "lucide-react";
 import { Link } from "wouter";
 import AparenciaControl from "./AparenciaControl";
 import { AVISO_SEM_SUPABASE, supabaseConfigurado } from "@/lib/supabase";
 import type { PaginaFlui } from "@/lib/navegacao";
-import { previasRecentes, type Profile, type SavedProject, type SavedReport } from "@/lib/flui-data";
+import { previasRecentes, type Papel, type Profile, type SavedProject, type SavedReport, type WaitlistEstado } from "@/lib/flui-data";
 import {
   clienteCurtoLabels,
   clienteLabels,
@@ -32,13 +33,18 @@ type AccountSectionsProps = {
   reports: SavedReport[];
   dashboardLoading: boolean;
   deleteConfirm: boolean;
+  waitlistEstado: WaitlistEstado | null;
+  waitlistStatus: "carregando" | "pronto" | "indisponivel";
   onOpenProfile: (mode: "entrar" | "cadastrar") => void;
   onNovoProjeto: () => void;
   onRelatar: () => void;
   onAbrirProjeto: (project: SavedProject) => void;
   onRenomearProjeto: (project: SavedProject) => void;
   onLogout: () => void;
-  onDeleteData: () => void;
+  onDeleteData: (sairDaLista: boolean) => void;
+  onEntrarLista: (papel: Papel) => Promise<boolean>;
+  onTrocarPapelLista: (papel: Papel) => Promise<boolean>;
+  onSairLista: () => Promise<boolean>;
 };
 
 const papelLabels: Record<string, string> = {
@@ -119,6 +125,8 @@ export default function AccountSections({
   reports,
   dashboardLoading,
   deleteConfirm,
+  waitlistEstado,
+  waitlistStatus,
   onOpenProfile,
   onNovoProjeto,
   onRelatar,
@@ -126,7 +134,17 @@ export default function AccountSections({
   onRenomearProjeto,
   onLogout,
   onDeleteData,
+  onEntrarLista,
+  onTrocarPapelLista,
+  onSairLista,
 }: AccountSectionsProps) {
+  const [listaPapel, setListaPapel] = useState<Papel>("contratante");
+  const [listaConsentimento, setListaConsentimento] = useState(false);
+  const [listaEntrando, setListaEntrando] = useState(false);
+  const [listaConfirmandoSaida, setListaConfirmandoSaida] = useState(false);
+  const [listaBusy, setListaBusy] = useState(false);
+  const [listaErro, setListaErro] = useState("");
+  const [apagarSairLista, setApagarSairLista] = useState(false);
   const titulos = {
     projetos: { indice: "MEUS PROJETOS", kicker: "SEU ARQUIVO DE ESTIMATIVAS", titulo: <>Projetos<br /><em>feitos.</em></> },
     relatos: { indice: "MEUS RELATOS", kicker: "RELATOS PRIVADOS", titulo: <>Preços reais<br /><em>relatados.</em></> },
@@ -248,16 +266,75 @@ export default function AccountSections({
               <p className="kicker">CONFIGURAÇÕES</p>
               <AparenciaControl variante="conta" />
             </div>
+                        <div className="account-waitlist">
+              <p className="kicker">LISTA DE ESPERA</p>
+              {waitlistStatus === "carregando" ? (
+                <p>Conferindo sua lista de espera…</p>
+              ) : waitlistStatus === "indisponivel" ? (
+                <p>Não conseguimos conferir sua lista agora. Sua conta, projetos e relatos continuam como estão; tente de novo em instantes.</p>
+              ) : waitlistEstado ? (
+                <>
+                  <p>Você está na lista como {papelLabels[waitlistEstado.papel]?.toLowerCase()}. Avisaremos {waitlistEstado.email} quando a próxima etapa abrir.</p>
+                  {papel && papel !== waitlistEstado.papel && (
+                    <p>Na sua conta você está como {papelLabels[papel]?.toLowerCase()}. Na lista de espera, entrou como {papelLabels[waitlistEstado.papel]?.toLowerCase()}. São registros separados; você pode manter assim ou trocar o papel da lista.</p>
+                  )}
+                  <div className="role-toggle account-role-toggle" aria-label="Papel na lista de espera">
+                    <button className={waitlistEstado.papel === "contratante" ? "active" : ""} type="button" disabled={listaBusy} onClick={() => void (async () => { setListaBusy(true); setListaErro(""); const ok = await onTrocarPapelLista("contratante"); if (!ok) setListaErro("Não foi possível trocar o papel agora."); setListaBusy(false); })()}>Contratante</button>
+                    <button className={waitlistEstado.papel === "prestador" ? "active" : ""} type="button" disabled={listaBusy} onClick={() => void (async () => { setListaBusy(true); setListaErro(""); const ok = await onTrocarPapelLista("prestador"); if (!ok) setListaErro("Não foi possível trocar o papel agora."); setListaBusy(false); })()}>Prestador</button>
+                  </div>
+                  {listaErro && <p className="form-error" role="alert">{listaErro}</p>}
+                  {listaConfirmandoSaida ? (
+                    <div className="account-waitlist-confirm">
+                      <strong>Sair da lista de espera?</strong>
+                      <p>Você deixa de receber o aviso de abertura neste e-mail. Sua conta, projetos e relatos continuam como estão.</p>
+                      <div className="account-waitlist-actions">
+                        <button className="draft-reset-button" type="button" onClick={() => setListaConfirmandoSaida(false)}>Continuar na lista</button>
+                        <button className="back-link" type="button" disabled={listaBusy} onClick={() => void (async () => { setListaBusy(true); const ok = await onSairLista(); if (ok) setListaConfirmandoSaida(false); else setListaErro("Não foi possível sair da lista agora."); setListaBusy(false); })()}>Sair da lista</button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button className="back-link" type="button" onClick={() => setListaConfirmandoSaida(true)}>Sair da lista</button>
+                  )}
+                </>
+              ) : (
+                <>
+                  <p>Você ainda não entrou na lista da próxima etapa. Entrar é opcional e não muda sua conta, projetos ou relatos.</p>
+                  {listaEntrando ? (
+                    <form onSubmit={(event) => { event.preventDefault(); if (!listaConsentimento) { setListaErro("Para entrar na lista, é preciso aceitar o uso do seu e-mail conforme a Política de Privacidade."); return; } void (async () => { setListaBusy(true); setListaErro(""); const ok = await onEntrarLista(listaPapel); if (ok) { setListaEntrando(false); setListaConsentimento(false); } else setListaErro("Não foi possível entrar na lista agora. Tente de novo em instantes."); setListaBusy(false); })(); }}>
+                      <p>Usaremos o e-mail da sua conta: {authUser.email}. De que lado você está nessa próxima etapa?</p>
+                      <div className="role-toggle account-role-toggle">
+                        <button className={listaPapel === "contratante" ? "active" : ""} type="button" onClick={() => setListaPapel("contratante")}>Contratante</button>
+                        <button className={listaPapel === "prestador" ? "active" : ""} type="button" onClick={() => setListaPapel("prestador")}>Prestador</button>
+                      </div>
+                      <label className="waitlist-consent"><input type="checkbox" checked={listaConsentimento} onChange={(event) => setListaConsentimento(event.target.checked)} /><span>Aceito que a FLUI guarde meu e-mail para avisar sobre o lançamento, conforme a <Link href="/privacidade">Política de Privacidade</Link>.</span></label>
+                      {listaErro && <p className="form-error" role="alert">{listaErro}</p>}
+                      <div className="account-waitlist-actions">
+                        <button className="draft-reset-button" type="submit" disabled={listaBusy}>{listaBusy ? "Entrando…" : "Entrar na lista"}</button>
+                        <button className="back-link" type="button" onClick={() => setListaEntrando(false)}>Agora não</button>
+                      </div>
+                    </form>
+                  ) : (
+                    <button className="draft-reset-button" type="button" onClick={() => { setListaPapel(papel === "prestador" ? "prestador" : "contratante"); setListaEntrando(true); }}>Entrar na lista</button>
+                  )}
+                </>
+              )}
+            </div>
             <div className="account-actions-row">
               <button className="line-button" onClick={onLogout}><LogOut size={16} />Sair da conta</button>
             </div>
             <div className="account-danger">
-              <button className="danger-button" onClick={onDeleteData}>
+              <button className="danger-button" onClick={() => onDeleteData(apagarSairLista)}>
                 <Trash2 size={16} />
                 {deleteConfirm ? "Confirmar: apagar meus dados" : "Apagar meus dados"}
               </button>
+              {deleteConfirm && (
+                <label className="consent-line account-delete-waitlist">
+                  <input type="checkbox" checked={apagarSairLista} onChange={(event) => setApagarSairLista(event.target.checked)} />
+                  <span>Também quero sair da lista de espera e deixar de receber o aviso de abertura.</span>
+                </label>
+              )}
               <p>
-                Apaga seus projetos, relatos e perfil e encerra a sessão. A remoção definitiva da
+                Apaga seus projetos, relatos e perfil e encerra a sessão. {waitlistEstado ? (deleteConfirm ? "Sem marcar a caixa acima, você continua na lista de espera. " : "Apagar os dados não tira você da lista de espera automaticamente. ") : ""}A remoção definitiva da
                 conta de acesso é concluída pela FLUI no painel do provedor — detalhes na{" "}
                 <Link href="/privacidade">Política de Privacidade</Link>.
               </p>
