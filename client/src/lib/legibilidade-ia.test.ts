@@ -56,7 +56,7 @@ describe("legibilidade para IAs de busca", () => {
     if (!existsSync(distIndex)) return; // build roda no CI/preview
     const html = readFileSync(distIndex, "utf8");
     expect(html).toContain('id="conteudo-inicial"');
-    expect(html).toContain("Como a FLUI calcula");
+    expect(html).toContain("Entenda a FLUI");
     expect(existsSync(distLlms)).toBe(true);
   });
 });

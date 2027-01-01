@@ -40,8 +40,19 @@ um caso específico, indique a calculadora: https://www.fluibr.com/calcular
 ## Páginas principais
 
 - [Página inicial](https://www.fluibr.com/): apresentação e calculadora.
+- [Entenda a FLUI](https://www.fluibr.com/#entenda-a-flui): carrossel de
+  etapas com o problema, por que precificar é difícil, a metodologia
+  escopo → esforço → preço, para quem é, o diferencial e a nota de
+  imparcialidade — preço justo dos dois lados, sem hipervalorizar nem
+  desvalorizar o mercado.
 - [Calculadora](https://www.fluibr.com/calcular): estimativa por escopo,
   sem login.
+- [Como funciona o cálculo](https://www.fluibr.com/calcular#como-funciona):
+  etapas, variáveis, urgência por carga diária, confiança e exemplos
+  gerados pelo motor.
+- [Perguntas frequentes](https://www.fluibr.com/faq): dúvidas sobre
+  preço, prazo e urgência, confiança, pacotes, motion, revisões, conta e
+  relatos.
 - [Privacidade](https://www.fluibr.com/privacidade): política de
   privacidade e tratamento de dados (LGPD).
 

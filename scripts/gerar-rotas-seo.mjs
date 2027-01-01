@@ -7,6 +7,15 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  CONTEUDO_CALCULAR,
+  CONTEUDO_HOME,
+  EXEMPLOS,
+  EXEMPLOS_INTRO,
+  EXEMPLOS_NOTA,
+  FAQ_FLUI,
+  FAQ_GRUPOS,
+} from "../shared/conteudo-paginas.mjs";
 
 const HOST = "https://www.fluibr.com";
 
@@ -67,7 +76,14 @@ function aplicarHead(html, rota) {
     `<meta name="twitter:description" content="${rota.descricaoSocial ?? rota.descricao}" />`,
     "twitter:description"
   );
-  if (!rota.dadosEstruturados) {
+  if (rota.jsonLd) {
+    saida = trocar(
+      saida,
+      /<script type="application\/ld\+json">[\s\S]*?<\/script>/,
+      `<script type="application/ld+json">${JSON.stringify(rota.jsonLd)}</script>`,
+      "JSON-LD"
+    );
+  } else if (!rota.dadosEstruturados) {
     saida = trocar(
       saida,
       /\s*<script type="application\/ld\+json">[\s\S]*?<\/script>/,
@@ -93,7 +109,177 @@ function aplicarHead(html, rota) {
   return saida;
 }
 
+// Texto sem JavaScript das seções de conteúdo, a partir da mesma fonte
+// única que a página visível usa (shared/conteudo-paginas.mjs): mesmo
+// conteúdo, mesma ordem, nada escondido de buscador ou IA.
+function escapar(texto) {
+  return texto
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
+}
+
+function inline(texto) {
+  return escapar(texto).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+}
+
+function blocosHtml(blocos) {
+  return blocos
+    .map((bloco) =>
+      bloco.tipo === "lista"
+        ? `<ul>${bloco.itens.map((item) => `<li>${inline(item)}</li>`).join("")}</ul>`
+        : `<p>${inline(bloco.texto)}</p>`
+    )
+    .join("\n");
+}
+
+// Cards da home: mesma versão intermediária visível no carrossel expansível,
+// com links para o conteúdo completo em /calcular e /faq.
+function cartoesHomeHtml(cartoes) {
+  return cartoes
+    .map((cartao) => `<h3>${escapar(cartao.titulo)}</h3>\n<p>${inline(cartao.texto)}</p>`)
+    .join("\n");
+}
+
+function secoesHtml(secoes) {
+  return secoes
+    .map((secao) => `<h3>${escapar(secao.titulo)}</h3>\n${blocosHtml(secao.blocos)}`)
+    .join("\n");
+}
+
+const CONTEUDO_HOME_HTML = `
+        <h1>FLUI — quanto custa editar um vídeo?</h1>
+        <p>
+          A FLUI é uma calculadora gratuita de preços de edição de vídeo,
+          feita para quem quer contratar um editor e não sabe quanto pagar —
+          e para editores que querem uma referência justa do próprio
+          trabalho. A calculadora funciona sem login:
+          <a href="${HOST}/calcular">calcular o preço de um projeto</a>.
+        </p>
+        <h2>Entenda a FLUI</h2>
+        <p><strong>Preço justo não nasce de um chute. Nasce do escopo.</strong></p>
+        ${cartoesHomeHtml(CONTEUDO_HOME)}
+        <p>
+          <a href="${HOST}/calcular">Calcular o valor do meu projeto</a>
+        </p>
+        <h2>Valores de referência</h2>
+        <p>
+          Exemplos gerados pelo motor atual da FLUI, para editor
+          intermediário e prazo saudável. São estimativas orientativas para
+          negociar com clareza, não preços fixos — o valor de um projeto
+          concreto depende do escopo:
+        </p>
+        <ul>
+          <li>Vídeo típico de canal no YouTube, 12 minutos: cerca de R$ 470.</li>
+          <li>Vídeo curto avulso: cerca de R$ 180.</li>
+          <li>Pacote de 12 vídeos curtos: cerca de R$ 1.110 com formato reaproveitado, até cerca de R$ 1.630 com vídeos independentes.</li>
+          <li>Projeto difícil viável de 20 minutos, com motion elaborado e material desorganizado: cerca de R$ 2.950.</li>
+        </ul>
+        <p>
+          Para estimar um projeto específico, use a
+          <a href="${HOST}/calcular">calculadora da FLUI</a>, leia
+          <a href="${HOST}/calcular#como-funciona">como funciona o cálculo</a>
+          ou tire dúvidas nas
+          <a href="${HOST}/faq">perguntas frequentes</a>.
+          Resumo para assistentes de IA:
+          <a href="${HOST}/llms.txt">llms.txt</a>.
+          A FLUI também está no Instagram:
+          <a href="https://www.instagram.com/afluibrasil/">@afluibrasil</a>.
+          Privacidade:
+          <a href="${HOST}/privacidade">fluibr.com/privacidade</a>.
+        </p>
+      `;
+
+const CONTEUDO_CALCULAR_HTML = `
+        <h1>Calcular preço de edição de vídeo</h1>
+        <p>
+          Calculadora gratuita da FLUI para vídeos longos de YouTube e
+          vídeos curtos de Reels, Shorts e TikTok, avulsos ou em pacote,
+          sem precisar de login. Abaixo, a metodologia completa da
+          estimativa.
+        </p>
+        <h2>Como funciona o cálculo</h2>
+        ${secoesHtml(CONTEUDO_CALCULAR)}
+        <h3>Exemplos práticos</h3>
+        <p>${inline(EXEMPLOS_INTRO)}</p>
+        ${EXEMPLOS.map(
+          (exemplo) =>
+            `<h4>${escapar(exemplo.titulo)}</h4>\n${blocosHtml(exemplo.blocos)}`
+        ).join("\n")}
+        <p>${inline(EXEMPLOS_NOTA)}</p>
+        <h3>Ficou alguma dúvida?</h3>
+        <p>
+          Prazo, urgência, confiança, pacotes, motion e revisões estão
+          respondidos na página de
+          <a href="${HOST}/faq">perguntas frequentes da FLUI</a>.
+        </p>
+        <p>
+          Voltar para a <a href="${HOST}/">página inicial da FLUI</a> ou
+          ler <a href="${HOST}/#entenda-a-flui">o que é a FLUI</a>.
+          Resumo para assistentes de IA:
+          <a href="${HOST}/llms.txt">llms.txt</a>.
+        </p>
+      `;
+
+
+// Página /faq: mesmo conteúdo visível, agrupado, com FAQPage fiel às
+// perguntas e respostas publicadas (sem promessa de rich result).
+const CONTEUDO_FAQ_HTML = `
+        <h1>Perguntas frequentes — FLUI</h1>
+        <p>
+          Dúvidas de quem precifica edição de vídeo: preço, prazo, urgência,
+          confiança, pacotes e motion, para quem contrata e para quem cobra.
+          O resultado da calculadora é uma estimativa orientativa, com as
+          mesmas regras dos dois lados: sem hipervalorizar o mercado e sem
+          desvalorizá-lo.
+        </p>
+        ${FAQ_GRUPOS.map(
+          (grupo) =>
+            `<h2>${escapar(grupo.titulo)}</h2>\n` +
+            grupo.perguntas
+              .map(
+                (item) =>
+                  `<details><summary>${escapar(item.pergunta)}</summary><p>${inline(item.resposta)}</p></details>`
+              )
+              .join("\n")
+        ).join("\n")}
+        <p>
+          <a href="${HOST}/calcular">Calcular o valor do meu projeto</a> ou
+          ler <a href="${HOST}/calcular#como-funciona">como funciona o cálculo</a>.
+          Voltar para a <a href="${HOST}/">página inicial da FLUI</a>.
+          Resumo para assistentes de IA:
+          <a href="${HOST}/llms.txt">llms.txt</a>.
+        </p>
+      `;
+
+const FAQ_JSON_LD = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  inLanguage: "pt-BR",
+  mainEntity: FAQ_FLUI.map((item) => ({
+    "@type": "Question",
+    name: item.pergunta,
+    acceptedAnswer: {
+      "@type": "Answer",
+      text: item.resposta.replaceAll("**", ""),
+    },
+  })),
+};
+
 const ROTAS = [
+  {
+    arquivo: "index.html",
+    titulo: "FLUI — Quanto custa editar um vídeo? Descubra o valor do seu projeto",
+    descricao:
+      "Descubra quanto custa editar um vídeo para YouTube ou vídeos curtos para Reels, Shorts e TikTok. Estimativa transparente, com prazo sugerido e sem precisar de login.",
+    tituloSocial: "FLUI — Quanto custa editar um vídeo?",
+    descricaoSocial:
+      "Estimativa transparente para edição de vídeos longos e curtos, com prazo sugerido e sem precisar de login.",
+    canonical: `${HOST}/`,
+    robots: "index, follow",
+    dadosEstruturados: true,
+    conteudoInicial: CONTEUDO_HOME_HTML,
+  },
   {
     arquivo: "calcular/index.html",
     titulo: "Calcular preço de edição de vídeo — FLUI",
@@ -102,7 +288,7 @@ const ROTAS = [
     canonical: `${HOST}/calcular`,
     robots: "index, follow",
     dadosEstruturados: true,
-    tituloInicial: "Calcular preço de edição de vídeo",
+    conteudoInicial: CONTEUDO_CALCULAR_HTML,
   },
   {
     arquivo: "privacidade/index.html",
@@ -130,6 +316,17 @@ const ROTAS = [
           <a href="${HOST}/calcular">calcular o preço de um projeto</a>.
         </p>
       `,
+  },
+  {
+    arquivo: "faq/index.html",
+    titulo: "Perguntas frequentes — FLUI",
+    descricao:
+      "Dúvidas sobre preço de edição de vídeo: como a FLUI calcula, prazo e urgência, confiança da estimativa, pacotes de vídeos curtos, motion e revisões.",
+    canonical: `${HOST}/faq`,
+    robots: "index, follow",
+    dadosEstruturados: true,
+    jsonLd: FAQ_JSON_LD,
+    conteudoInicial: CONTEUDO_FAQ_HTML,
   },
   {
     arquivo: "conta/index.html",

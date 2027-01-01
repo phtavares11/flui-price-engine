@@ -77,6 +77,7 @@ import {
 } from "@/lib/acao-pendente";
 import SiteHeaderMenu from "@/components/flui/SiteHeaderMenu";
 import AccountSections from "@/components/flui/AccountSections";
+import { ComoFuncionaOCalculo, EntendaAFlui } from "@/components/flui/ConteudoPaginas";
 import {
   HERO_IMAGE,
   LOGO_IMAGE,
@@ -1414,9 +1415,9 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
         </div>
         <div className="hero-visual" aria-hidden="true">
           <img src={HERO_IMAGE} alt="" />
-          <div className="hero-visual-caption"><span>01 / 05</span><span>ESTIMATIVA<br />ORIENTATIVA</span></div>
+          <div className="hero-visual-caption"><span>01 / 06</span><span>ESTIMATIVA<br />ORIENTATIVA</span></div>
         </div>
-        <div className="hero-index">01<span>/</span>05</div>
+        <div className="hero-index">01<span>/</span>06</div>
         <div className="scroll-note"><span className="scroll-line" />Role para explorar</div>
       </section>
 
@@ -1715,10 +1716,13 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
         {reportOpen && !reportSent && <form className="feedback-form" onSubmit={handleReportSubmit}><label>Valor cobrado/pago<input required type="number" min="1" placeholder="R$" value={reportPrice} onChange={(event) => setReportPrice(event.target.value)} /></label><label>Observação <span className="optional">opcional</span><textarea rows={2} placeholder="O que mais influenciou esse projeto?" value={reportComment} onChange={(event) => setReportComment(event.target.value)} /></label><button className="small-blue-button" type="submit" disabled={reportBusy}>{reportBusy ? "Enviando…" : authUser ? "Enviar relato privado" : "Entrar e enviar relato"} <ArrowRight size={16} /></button></form>}
       </section>}
 
+      {pagina === "inicio" && <EntendaAFlui numero="05" onCalcular={beginCalculator} />}
+      {pagina === "calcular" && <ComoFuncionaOCalculo numero={step === 9 && result ? "03" : "02"} />}
+
       </>}
 
       {pagina === "inicio" && <section id="waitlist" className="waitlist-section section-pad">
-        <div className="section-index section-index-light"><span>05</span><span>LISTA DE ESPERA</span></div>
+        <div className="section-index section-index-light"><span>06</span><span>LISTA DE ESPERA</span></div>
         <div className="waitlist-layout"><div className="waitlist-copy"><p className="kicker">A PRÓXIMA FLUI</p><h2>Lista de espera<br /><em>da FLUI.</em></h2><p className="waitlist-lede">Em breve, o marketplace completo. Match entre quem contrata e quem entrega, com preço transparente desde o primeiro contato.</p><div className="waitlist-count"><strong>{waitlistCount.toString().padStart(2, "0")}</strong><span>NA LISTA</span></div><div className="waitlist-progress"><div className="waitlist-progress-fill" style={{ width: `${Math.min(100, Math.max(3, (waitlistCount / 1000) * 100))}%` }} /><div className="waitlist-milestones"><span><i className="yellow-dot" />100 <small>Confirmamos que existe demanda</small></span><span><i className="green-dot" />500 <small>FLUI abre em beta para esse grupo</small></span><span><i className="blue-dot" />1000 <small>Lançamento completo</small></span></div></div></div><div className="waitlist-card"><div className="waitlist-card-top"><span>ENTRAR NA LISTA</span><span>FLUI / 2026</span></div><h3>De que lado<br />você está?</h3><div className="role-toggle"><button className={waitlistRole === "contratante" ? "active" : ""} onClick={() => setWaitlistRole("contratante")} type="button">Contratante</button><button className={waitlistRole === "prestador" ? "active" : ""} onClick={() => setWaitlistRole("prestador")} type="button">Prestador</button></div>{waitlistSent ? <div className="waitlist-success"><Check size={24} /><strong>Você está na lista.</strong><span>Quando a próxima etapa abrir, avisaremos por e-mail.</span></div> : <form onSubmit={handleWaitlistSubmit}><label htmlFor="waitlist-email">Seu melhor e-mail</label><div className="email-field"><Mail size={17} /><input id="waitlist-email" type="email" placeholder="seu@email.com" value={waitlistEmail} onChange={(event) => setWaitlistEmail(event.target.value)} /></div><label className="waitlist-consent"><input type="checkbox" checked={waitlistConsent} onChange={(event) => setWaitlistConsent(event.target.checked)} /><span>Aceito que a FLUI guarde meu e-mail para avisar sobre o lançamento, conforme a <Link href="/privacidade">Política de Privacidade</Link>.</span></label>{waitlistError && <p className="form-error">{waitlistError}</p>}<button className="primary-button full-button" type="submit" disabled={waitlistBusy}>{waitlistBusy ? "Entrando…" : "Entrar"} <ArrowRight size={18} /></button></form>}<p className="card-footnote"><span className="yellow-dot" />Sem spam. Só notícias sobre a próxima FLUI.</p></div></div>
       </section>}
 
@@ -1741,7 +1745,7 @@ export default function FluiExperience({ pagina }: { pagina: PaginaFlui }) {
         />
       )}
 
-      <footer className="site-footer"><div className="footer-brand"><span className="brand-symbol"><img src={LOGO_IMAGE} alt="" /></span></div><p>Clareza para o trabalho criativo.</p><div className="footer-meta"><a className="footer-social" href="https://www.instagram.com/afluibrasil/" target="_blank" rel="noopener noreferrer" aria-label="Instagram da FLUI: @afluibrasil (abre em nova aba)"><Instagram size={14} aria-hidden="true" /><span>@afluibrasil</span></a><Link href="/privacidade">Privacidade</Link><span>PRICE ENGINE / MVP</span><span>© 2026 FLUI</span></div></footer>
+      <footer className="site-footer"><div className="footer-brand"><span className="brand-symbol"><img src={LOGO_IMAGE} alt="" /></span></div><p>Clareza para o trabalho criativo.</p><div className="footer-meta"><a className="footer-social" href="https://www.instagram.com/afluibrasil/" target="_blank" rel="noopener noreferrer" aria-label="Instagram da FLUI: @afluibrasil (abre em nova aba)"><Instagram size={14} aria-hidden="true" /><span>@afluibrasil</span></a><Link href="/faq">Perguntas frequentes</Link><Link href="/privacidade">Privacidade</Link><span>PRICE ENGINE / MVP</span><span>© 2026 FLUI</span></div></footer>
 
       {prazoPopupOpen && <div className="modal-layer" role="dialog" aria-modal="true" aria-labelledby="prazo-popup-titulo"><button className="modal-scrim" onClick={() => setPrazoPopupOpen(false)} aria-label="Fechar explicação do prazo sugerido" /><div className="info-modal deadline-popup"><div className="modal-top"><span>FLUI / PRAZO SUGERIDO</span><button className="icon-button" ref={prazoPopupCloseRef} onClick={() => setPrazoPopupOpen(false)} aria-label="Fechar"><X size={19} /></button></div><p className="deadline-popup-kicker">SEM PRAZO DEFINIDO</p><h3 id="prazo-popup-titulo">{prazoSugeridoAtual ? <>{prazoSugeridoAtual.dias} dias<br />corridos.</> : <>Um prazo<br />saudável.</>}</h3><p className="deadline-popup-text">{prazoSugeridoAtual ? <>Para esse {prazoSugeridoAtual.rotulo}, a FLUI sugere <strong>{prazoSugeridoAtual.dias} dias corridos</strong> a partir da duração, da complexidade e do esforço estimado{answers.categoria === "videos-curtos" && (answers.quantidadeVideos ?? 1) > 1 ? ", já contando a quantidade do pacote e a cadência de entrega" : ""}.</> : "A FLUI sugere um prazo saudável a partir da duração, da complexidade e do esforço estimado desse escopo."}</p><p className="deadline-popup-text">É uma referência para quem não sabe quanto tempo dar ao profissional — <strong>não é um prazo imposto</strong> e a estimativa fica <strong>sem adicional de urgência</strong>. Se você precisar antes disso, informe o seu prazo e a FLUI mostra o impacto no valor.</p><button className="small-blue-button" onClick={() => setPrazoPopupOpen(false)}>Entendi <Check size={16} /></button></div></div>}
 
