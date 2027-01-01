@@ -252,18 +252,50 @@ const CONTEUDO_FAQ_HTML = `
         </p>
       `;
 
+// Identidade da FLUI para buscadores: mesma Organization/WebSite do
+// index.html, para a /faq não perder a identidade ao trocar o JSON-LD.
+const IDENTIDADE_JSON_LD = [
+  {
+    "@type": "Organization",
+    "@id": `${HOST}/#organizacao`,
+    name: "FLUI",
+    url: `${HOST}/`,
+    logo: {
+      "@type": "ImageObject",
+      url: `${HOST}/icon-512.png`,
+      width: 512,
+      height: 512,
+    },
+    sameAs: ["https://www.instagram.com/afluibrasil/"],
+  },
+  {
+    "@type": "WebSite",
+    "@id": `${HOST}/#site`,
+    name: "FLUI",
+    url: `${HOST}/`,
+    inLanguage: "pt-BR",
+    publisher: { "@id": `${HOST}/#organizacao` },
+  },
+];
+
 const FAQ_JSON_LD = {
   "@context": "https://schema.org",
-  "@type": "FAQPage",
-  inLanguage: "pt-BR",
-  mainEntity: FAQ_FLUI.map((item) => ({
-    "@type": "Question",
-    name: item.pergunta,
-    acceptedAnswer: {
-      "@type": "Answer",
-      text: item.resposta.replaceAll("**", ""),
+  "@graph": [
+    ...IDENTIDADE_JSON_LD,
+    {
+      "@type": "FAQPage",
+      inLanguage: "pt-BR",
+      isPartOf: { "@id": `${HOST}/#site` },
+      mainEntity: FAQ_FLUI.map((item) => ({
+        "@type": "Question",
+        name: item.pergunta,
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: item.resposta.replaceAll("**", ""),
+        },
+      })),
     },
-  })),
+  ],
 };
 
 const ROTAS = [

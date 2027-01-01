@@ -53,11 +53,28 @@ describe("SEO (www.fluibr.com)", () => {
     );
     expect(match).toBeTruthy();
     const dados = JSON.parse(match![1]);
-    expect(dados["@type"]).toBe("WebApplication");
-    expect(dados.url).toBe("https://www.fluibr.com/");
-    expect(dados.sameAs).toEqual(["https://www.instagram.com/afluibrasil/"]);
-    expect(dados.aggregateRating).toBeUndefined();
-    expect(dados.offers).toBeUndefined();
-    expect(dados.review).toBeUndefined();
+    const grafo = dados["@graph"];
+    const porTipo = (tipo: string) =>
+      grafo.find((item: { "@type": string }) => item["@type"] === tipo);
+    const organizacao = porTipo("Organization");
+    expect(organizacao.name).toBe("FLUI");
+    expect(organizacao.url).toBe("https://www.fluibr.com/");
+    expect(organizacao.logo.url).toBe(
+      "https://www.fluibr.com/icon-512.png"
+    );
+    expect(organizacao.sameAs).toEqual([
+      "https://www.instagram.com/afluibrasil/",
+    ]);
+    const site = porTipo("WebSite");
+    expect(site.name).toBe("FLUI");
+    expect(site.url).toBe("https://www.fluibr.com/");
+    const app = porTipo("WebApplication");
+    expect(app.url).toBe("https://www.fluibr.com/");
+    expect(app.sameAs).toEqual(["https://www.instagram.com/afluibrasil/"]);
+    for (const item of grafo) {
+      expect(item.aggregateRating).toBeUndefined();
+      expect(item.offers).toBeUndefined();
+      expect(item.review).toBeUndefined();
+    }
   });
 });

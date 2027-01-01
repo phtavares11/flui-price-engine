@@ -14,6 +14,7 @@
     <link rel="canonical" href="https://www.fluibr.com/" />
     <meta name="robots" content="index, follow" />
     <meta name="theme-color" content="#1554e8" />
+    <meta name="application-name" content="FLUI" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="FLUI" />
     <meta property="og:locale" content="pt_BR" />
@@ -31,17 +32,51 @@
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "WebApplication",
-        "name": "FLUI",
-        "url": "https://www.fluibr.com/",
-        "applicationCategory": "BusinessApplication",
-        "operatingSystem": "Web",
-        "inLanguage": "pt-BR",
-        "description": "Calculadora de preços de edição de vídeo: estimativa transparente para vídeos longos de YouTube e vídeos curtos, com prazo sugerido.",
-        "sameAs": ["https://www.instagram.com/afluibrasil/"]
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://www.fluibr.com/#organizacao",
+            "name": "FLUI",
+            "url": "https://www.fluibr.com/",
+            "logo": {
+              "@type": "ImageObject",
+              "url": "https://www.fluibr.com/icon-512.png",
+              "width": 512,
+              "height": 512
+            },
+            "sameAs": ["https://www.instagram.com/afluibrasil/"]
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://www.fluibr.com/#site",
+            "name": "FLUI",
+            "url": "https://www.fluibr.com/",
+            "inLanguage": "pt-BR",
+            "publisher": { "@id": "https://www.fluibr.com/#organizacao" }
+          },
+          {
+            "@type": "WebApplication",
+            "name": "FLUI",
+            "url": "https://www.fluibr.com/",
+            "applicationCategory": "BusinessApplication",
+            "operatingSystem": "Web",
+            "inLanguage": "pt-BR",
+            "description": "Calculadora de preços de edição de vídeo: estimativa transparente para vídeos longos de YouTube e vídeos curtos, com prazo sugerido.",
+            "publisher": { "@id": "https://www.fluibr.com/#organizacao" },
+            "sameAs": ["https://www.instagram.com/afluibrasil/"]
+          }
+        ]
       }
     </script>
-    <link rel="icon" type="image/png" href="/images/flui-logo.png" />
+    <!-- Favicon: símbolo branco da logo oficial sobre o azul FLUI, quadrado
+         e em múltiplos de 48px (o que o Google pede). A logo original é
+         branca sobre transparente — invisível em fundo claro. -->
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
