@@ -133,7 +133,7 @@ function blocosHtml(blocos) {
     .join("\n");
 }
 
-// Cards curtos da home: mesma versão visível no carrossel expansível,
+// Cards da home: mesma versão intermediária visível no carrossel expansível,
 // com links para o conteúdo completo em /calcular e /faq.
 function cartoesHomeHtml(cartoes) {
   return cartoes

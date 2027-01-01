@@ -1229,11 +1229,11 @@ html[data-aparencia="vidro"] .deadline-info-button:hover { background: var(--flu
 
 /* Carrossel expansível da home (seção 05): card ativo largo, vizinhos em
    faixas estreitas com rótulo vertical e número da etapa — referência
-   visual do Paulo em 2027-01-01, na identidade FLUI, sem símbolos. Altura fixa, textos curtos e
+   visual do Paulo em 2027-01-01, na identidade FLUI, sem símbolos. Altura fixa, textos intermediários e
    nenhuma rolagem interna: a rolagem da página nunca fica presa no card. */
 .conteudo-cabecalho-carrossel { margin-bottom: 40px; }
 .conteudo-carrossel-dica { margin: 22px 0 0; color: rgba(0,0,0,.62); font-family: "IBM Plex Mono", monospace; font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; }
-.conteudo-expansivel { display: flex; gap: 10px; height: 430px; touch-action: pan-y; }
+.conteudo-expansivel { display: flex; gap: 10px; height: 340px; touch-action: pan-y; }
 .conteudo-expansivel-card { position: relative; display: flex; flex: 0 0 58px; min-width: 0; overflow: hidden; padding: 0; border-radius: 999px; background: linear-gradient(180deg, #e7ecfd, #d3ddfb); color: var(--flui-ink); text-align: left; cursor: pointer; transition: flex .55s var(--ease-out), border-radius .55s var(--ease-out), background .55s var(--ease-out); }
 .conteudo-expansivel-card:nth-child(2) { background: linear-gradient(180deg, #eef0f7, #dde3f2); }
 .conteudo-expansivel-card:nth-child(3) { background: linear-gradient(180deg, #dbe5fd, #bccdf9); }
@@ -1262,11 +1262,14 @@ html[data-aparencia="vidro"] .deadline-info-button:hover { background: var(--flu
 .conteudo-carrossel-indicadores button:hover::after { background: rgba(0,0,0,.42); }
 .conteudo-carrossel-indicadores button.ativo::after { width: 10px; height: 10px; background: var(--flui-blue); }
 @media (max-width: 700px) {
-  .conteudo-expansivel { gap: 5px; height: 485px; }
-  .conteudo-expansivel-card { flex-basis: 30px; }
-  .conteudo-expansivel-conteudo { min-width: 175px; padding: 28px 20px; }
-  .conteudo-expansivel-titulo { font-size: 1.35rem; }
-  .conteudo-expansivel-texto { font-size: 14.5px; line-height: 1.55; }
+  /* Faixas um pouco mais estreitas e texto levemente menor para a versão
+     intermediária caber inteira no card ativo, sem corte nem rolagem. */
+  .conteudo-expansivel { gap: 4px; height: 460px; }
+  .conteudo-expansivel-card { flex-basis: 26px; }
+  .conteudo-expansivel-conteudo { min-width: 160px; padding: 24px 18px; }
+  .conteudo-expansivel-numero { margin-bottom: 14px; }
+  .conteudo-expansivel-titulo { margin-bottom: 12px; font-size: 1.25rem; }
+  .conteudo-expansivel-texto { font-size: 13.5px; line-height: 1.52; }
   .conteudo-expansivel-faixa-numero { bottom: 16px; font-size: 10px; }
 }
 @media (prefers-reduced-motion: reduce) {

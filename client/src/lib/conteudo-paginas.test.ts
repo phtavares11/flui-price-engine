@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 // @ts-ignore — script .mjs de build, sem tipos; testado pelo comportamento.
 // eslint-disable-next-line import/no-unresolved
 import { gerarVariantes } from "../../../scripts/gerar-rotas-seo.mjs";
+// @ts-ignore — fonte única .mjs, sem tipos; testada pelo conteúdo.
+import { CONTEUDO_HOME } from "../../../shared/conteudo-paginas.mjs";
 
 // Conteúdo aprovado pelo Paulo em 2027-01-01 e revisado no mesmo dia:
 // "Entenda a FLUI" em carrossel expansível na home, "Como funciona o cálculo" em
@@ -37,11 +39,20 @@ const calcular = variantes.get("calcular/index.html")!;
 const faq = variantes.get("faq/index.html")!;
 
 describe("conteúdo das páginas (visível e sem JS)", () => {
-  it("home sem JS traz os cards curtos da seção 05, com nota e links", () => {
+  it("home sem JS traz os cards intermediários da seção 05, com nota e links", () => {
     expect(home).toContain("Entenda a FLUI");
     expect(home).toContain("Preço justo não nasce de um chute");
-    // Cinco temas em versão curta, fiel aos cards do carrossel expansível;
-    // o conteúdo completo vive em /calcular#como-funciona e /faq.
+    // Cinco temas em versão intermediária dos textos aprovados: substância
+    // para preencher o card sem vão grande, sem voltar ao texto longo que
+    // poluía a rolagem (equilíbrio pedido pelo Paulo em 2027-01-01). O
+    // conteúdo completo vive em /calcular#como-funciona e /faq.
+    expect(CONTEUDO_HOME).toHaveLength(5);
+    for (const cartao of CONTEUDO_HOME) {
+      const caracteres = cartao.texto.replaceAll("**", "").length;
+      expect(caracteres).toBeGreaterThanOrEqual(350);
+      expect(caracteres).toBeLessThanOrEqual(480);
+      expect(home).toContain(cartao.titulo);
+    }
     for (const bloco of [
       "O problema que a FLUI resolve",
       "Por que precificar é difícil",
@@ -53,9 +64,11 @@ describe("conteúdo das páginas (visível e sem JS)", () => {
     }
     expect(home).toContain("Preço justo dos dois lados");
     expect(home).toContain("sem hipervalorizar nem desvalorizar o mercado");
-    // Texto longo antigo não volta para a home (rolagem leve, pedido do Paulo).
-    expect(home).not.toContain("negociação no escuro");
-    expect(home).not.toContain("tabela por minuto quase nunca acerta");
+    // Informação recuperada dos textos aprovados, sem o texto longo inteiro.
+    expect(home).toContain("negociação no escuro");
+    expect(home).toContain("não o tamanho do trabalho");
+    expect(home).toContain("cada número tem um porquê");
+    expect(home).not.toContain("hipóteses declaradas de um produto ainda em beta");
     expect(home).toContain("Valores de referência");
     expect(home).toContain('href="https://www.fluibr.com/faq"');
     expect(home).toContain('href="https://www.fluibr.com/calcular#como-funciona"');
@@ -82,7 +95,8 @@ describe("conteúdo das páginas (visível e sem JS)", () => {
     );
     expect(blocoCss).not.toContain("overflow-y: auto");
     expect(blocoCss).not.toContain("overflow-x: auto");
-    expect(blocoCss).toContain("height: 430px");
+    expect(blocoCss).toContain("height: 340px");
+    expect(blocoCss).toContain("height: 460px");
     // Indicadores são bolinhas tocáveis, não retângulos/pílulas (Paulo).
     expect(css).toContain(
       ".conteudo-carrossel-indicadores button { position: relative; width: 44px; height: 44px;"

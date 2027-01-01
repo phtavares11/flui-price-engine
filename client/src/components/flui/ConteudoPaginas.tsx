@@ -104,7 +104,7 @@ export function EntendaAFlui({
           Preço justo não nasce de um chute. <em>Nasce do escopo.</em>
         </h2>
         <p className="conteudo-carrossel-dica">
-          Cinco etapas curtas: toque numa faixa para abrir.
+          Cinco etapas: toque numa faixa para abrir.
         </p>
       </div>
 

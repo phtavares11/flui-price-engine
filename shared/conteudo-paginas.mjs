@@ -3,35 +3,36 @@
 // (scripts/gerar-rotas-seo.mjs) leem daqui, para não divergirem.
 // **negrito** é a única marcação inline.
 
-// Cards curtos do carrossel expansível da seção 05: título e poucas
-// linhas, sem rolagem interna (pedido do Paulo em 2027-01-01, com
-// referência visual de card ativo largo e vizinhos em faixas estreitas).
+// Cards do carrossel expansível da seção 05: versão intermediária dos
+// textos aprovados — substância para preencher o card sem vão grande,
+// sem rolagem interna e sem prender a rolagem da página (equilíbrio
+// pedido pelo Paulo em 2027-01-01, depois de aprovar o acordeão).
 // O conteúdo completo vive em /calcular#como-funciona e /faq.
 export const CONTEUDO_HOME = [
   {
     "titulo": "O problema que a FLUI resolve",
     "rotulo": "O problema",
-    "texto": "“Quanto custa editar esse vídeo?” Quase ninguém sabe responder. Quem contrata não sabe se o valor é justo; quem edita, se cobra pelo trabalho real. A FLUI cria uma referência comum para os dois lados."
+    "texto": "“Quanto custa editar esse vídeo?” Quase ninguém sabe responder. Quem contrata não sabe se o valor pedido é justo; quem edita, se está cobrando pelo trabalho real ou só pelo tempo que o vídeo dura. Sem uma referência comum, a conversa vira negociação no escuro — e os dois lados saem com a sensação de que alguém perdeu. A FLUI cria essa referência para os dois enxergarem a mesma conta."
   },
   {
     "titulo": "Por que precificar é difícil",
     "rotulo": "A dificuldade",
-    "texto": "Dois vídeos de 20 minutos podem dar trabalhos opostos: um chega organizado e com roteiro; o outro exige construir a narrativa, caçar imagens e animar do zero. O preço mora no trabalho, não só na duração."
+    "texto": "Dois vídeos de 20 minutos podem exigir trabalhos opostos: um chega com roteiro pronto e material organizado; o outro pede construir a narrativa na edição, caçar imagens de apoio, criar animações do zero e refazer trechos em várias revisões. A duração é só a ponta visível: o preço mora no material bruto, na complexidade, no acabamento e no prazo. Tabela por minuto mede o tamanho do vídeo, não o tamanho do trabalho."
   },
   {
     "titulo": "Escopo vira esforço, esforço vira preço",
     "rotulo": "O método",
-    "texto": "A FLUI lê o escopo — material, roteiro, motion, áudio, cor, revisões e prazo — e transforma cada resposta em horas por etapa. Só depois as horas viram preço, com dificuldade e urgência nomeadas."
+    "texto": "A FLUI começa pelo escopo: formato, duração, estado do material, roteiro, motion, áudio, cor, revisões e prazo. Cada resposta vira horas estimadas por etapa — organização, seleção, montagem, narrativa, imagens, motion, áudio, cor, revisões e entrega. Só depois as horas viram preço, pela taxa do nível de experiência, com dificuldade e urgência nomeadas. Nessa ordem, cada número tem um porquê que dá para conferir."
   },
   {
     "titulo": "Para quem a FLUI foi feita",
     "rotulo": "Para quem é",
-    "texto": "Para quem contrata e quer pagar com clareza — criadores, canais, marcas e empresas — e para editores que querem uma referência honesta antes do orçamento. Grátis e sem login."
+    "texto": "Para quem contrata edição de vídeo e quer saber quanto pagar sem depender de achismo: criadores, canais, marcas e empresas. E para editores que querem uma referência honesta do próprio trabalho antes de passar um orçamento. Nesta fase, a FLUI atende vídeos longos para YouTube e curtos para Reels, Shorts e TikTok, avulsos ou em pacote. A calculadora é gratuita e funciona sem login."
   },
   {
     "titulo": "O diferencial da FLUI",
     "rotulo": "O diferencial",
-    "texto": "Calculadora comum multiplica minutos por um valor fixo. A FLUI estima o trabalho por etapa e mostra horas, dificuldade, carga diária e confiança. **Preço justo dos dois lados:** sem hipervalorizar nem desvalorizar o mercado."
+    "texto": "Calculadora comum multiplica minutos por um valor fixo. A FLUI estima o trabalho por etapa, mostra o prêmio de dificuldade com nome e teto e transforma o prazo em carga horária: quantas horas por dia o profissional vai trabalhar. O resultado é uma faixa com horas, dificuldade, carga diária e confiança. **Preço justo dos dois lados:** sem hipervalorizar nem desvalorizar o mercado, com as mesmas regras para quem contrata e para quem cobra."
   }
 ];
 
