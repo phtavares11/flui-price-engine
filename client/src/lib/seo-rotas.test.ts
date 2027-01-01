@@ -4,6 +4,9 @@ import { describe, expect, it } from "vitest";
 // @ts-ignore — script .mjs de build, sem tipos; testado pelo comportamento.
 // eslint-disable-next-line import/no-unresolved
 import { gerarVariantes } from "../../../scripts/gerar-rotas-seo.mjs";
+// @ts-ignore — idem, script .mjs de build.
+// eslint-disable-next-line import/no-unresolved
+import { gerarIcones } from "../../../scripts/gerar-icones.mjs";
 
 // Fase 2 do SEO: cada rota conhecida serve seu próprio head sem JS.
 // /calcular é página própria indexável (decisão do Paulo, 2027-01-01);
@@ -116,6 +119,58 @@ describe("SEO por rota (variantes estáticas)", () => {
     expect(redirects).toContain("/calcular/->/calcular");
     expect(redirects).toContain("/privacidade/->/privacidade");
     expect(redirects).toContain("/faq/->/faq");
+  });
+
+  it("todas as variantes declaram favicon quadrado e identidade", () => {
+    for (const html of variantes.values()) {
+      expect(html).toContain(
+        '<link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />'
+      );
+      expect(html).toContain('sizes="96x96" href="/favicon-96.png"');
+      expect(html).toContain('sizes="192x192" href="/icon-192.png"');
+      expect(html).toContain(
+        '<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />'
+      );
+      expect(html).toContain('<link rel="manifest" href="/manifest.webmanifest" />');
+      expect(html).toContain('<meta name="application-name" content="FLUI" />');
+      // A logo branca sobre transparente não é mais o favicon.
+      expect(html).not.toContain('rel="icon" type="image/png" href="/images/flui-logo.png"');
+    }
+    for (const rota of ["index.html", "calcular/index.html", "faq/index.html"]) {
+      const html = variantes.get(rota)!.replaceAll(" ", "");
+      expect(html).toContain('"@type":"Organization"');
+      expect(html).toContain('"@type":"WebSite"');
+      expect(html).toContain("https://www.fluibr.com/icon-512.png");
+    }
+  });
+
+  it("ícones gerados da logo nos tamanhos declarados, sobre azul FLUI", () => {
+    const logo = readFileSync(
+      resolve(raiz, "client/public/images/flui-logo.png")
+    );
+    const icones: Map<string, Buffer> = gerarIcones(logo);
+    const tamanhos: Record<string, number> = {
+      "favicon-48.png": 48,
+      "favicon-96.png": 96,
+      "icon-192.png": 192,
+      "icon-512.png": 512,
+      "apple-touch-icon.png": 180,
+    };
+    for (const [arquivo, tamanho] of Object.entries(tamanhos)) {
+      const png = icones.get(arquivo)!;
+      // Cabeçalho PNG: largura e altura nos bytes 16-23, quadrado.
+      expect(png.readUInt32BE(16)).toBe(tamanho);
+      expect(png.readUInt32BE(20)).toBe(tamanho);
+      expect(png.length).toBeGreaterThan(500);
+    }
+    const manifest = JSON.parse(
+      readFileSync(resolve(raiz, "client/public/manifest.webmanifest"), "utf8")
+    );
+    expect(manifest.name).toBe("FLUI");
+    expect(manifest.icons.map((i: { sizes: string }) => i.sizes)).toEqual([
+      "192x192",
+      "512x512",
+    ]);
   });
 
   it("build, quando presente, gera as variantes em dist/public", () => {
